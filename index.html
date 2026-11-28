@@ -64,6 +64,12 @@ html,body{height:100%;margin:0;background:#050f0d;overflow:hidden;font-family:'P
 .card img{width:300px;height:auto;background:var(--paper);border-radius:56px;padding:26px 30px}
 .card h1{margin:54px 0 0;font-size:112px;font-weight:600;letter-spacing:-.04em;line-height:1}
 .card p{margin:26px 0 0;font-size:44px;color:var(--lime-soft);font-weight:500}
+/* Opening card: the value proposition */
+#intro img{width:170px;border-radius:36px;padding:16px 18px}
+#intro .kicker{margin-top:34px;font-size:30px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--lime)}
+#intro h1{margin-top:30px;font-size:128px;line-height:1.02;max-width:1500px;text-wrap:balance}
+#intro h1 span{color:var(--lime)}
+#intro p{margin-top:38px;font-size:48px}
 
 /* Review controls: outside the frame, never part of the video */
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;
@@ -99,7 +105,7 @@ body.clean #bar{display:none}
     <div class="tap" id="tap"></div>
   </div></div></div>
 
-  <div class="card is-on" id="intro"><img src="app/assets/brand/logo.png" alt=""><h1>PharmOfCourse</h1><p>How the app works</p></div>
+  <div class="card is-on" id="intro"><img src="app/assets/brand/logo.png" alt=""><div class="kicker">PharmOfCourse · NAPLEX prep app</div><h1>Your NAPLEX study plan, <span>in your hand.</span></h1><p>One 20-minute session a day, already planned for you.</p></div>
   <div class="card" id="outro"><img src="app/assets/brand/logo.png" alt=""><h1>PharmOfCourse</h1><p>NAPLEX review, one clear next step every day.</p></div>
 
 </div></div>
@@ -179,7 +185,7 @@ const SCENES = [
     page: 'progress.html?demo=progress', enter: 'fade',
     actions: [['wait',1500],['scroll',520,2400],['wait',1500]] },
 ];
-const INTRO_MS = 2600, OUTRO_MS = 3200, LOOP = true;
+const INTRO_MS = 6500, OUTRO_MS = 3200, LOOP = true;
 
 /* ---------- plumbing ---------- */
 const $ = id => document.getElementById(id);
