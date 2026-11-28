@@ -1,0 +1,39 @@
+PharmOfCourse demo (offline)
+============================
+
+This folder works without internet and without installing anything.
+
+HOW TO OPEN IT
+
+  Windows:  double-click  START.bat
+  Mac:      double-click  start.command
+
+A small window opens and your browser shows the demo. Keep that small window open
+while you present. Close it when you are done.
+
+Do NOT double-click index.html: the phone would stay blank. Always use START.
+
+First time only
+  - Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
+  - Mac may say the file cannot be opened. Right-click start.command, choose Open, then Open.
+  - Unzip the folder first. It does not run from inside the zip.
+
+HOW TO PRESENT
+
+  The demo starts as a video that plays by itself and repeats.
+
+  Click the phone       Take over. The app on the phone now answers to your mouse.
+  "Back to video"       Returns to the video.
+
+  Keys:   V  switch between video and live demo
+          R  start over
+          F  full screen
+          H  hide or show the buttons
+
+  Answers, scores and progress are real while you are in the live demo.
+  Going back to the video starts the app again as a new student.
+
+OTHER PAGES (type them after the address in the browser)
+
+  /video.html    the video only
+  /live.html     the live demo only

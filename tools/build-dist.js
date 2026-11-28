@@ -1,0 +1,76 @@
+// Builds dist/: a self-contained static folder that any static host can serve, or a laptop with no internet.
+//   node tools/build-dist.js            -> the combined page (video + live) opens at "/"
+//   node tools/build-dist.js video      -> the video opens at "/"
+//   node tools/build-dist.js live       -> the live demo opens at "/"
+// All three pages are always included: /video.html, /live.html, /show.html.
+// It also writes PharmOfCourse-demo-offline.zip next to dist/ (the same folder, zipped, to hand over).
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const root = path.resolve(__dirname, '..');
+const app = path.resolve(root, '..', 'PharmOfCourse-v2');   // the real app screens (read-only source)
+const dist = path.join(root, 'dist');
+const home = { video: 'index.html', live: 'live.html' }[process.argv[2]] || 'show.html';
+
+require('./build-show.js');                                   // show.html always matches the current storyboard
+
+fs.rmSync(dist, { recursive: true, force: true });
+fs.mkdirSync(path.join(dist, 'app'), { recursive: true });
+for (const dir of ['pages', 'css', 'js', 'assets']) fs.cpSync(path.join(app, dir), path.join(dist, 'app', dir), { recursive: true });
+fs.copyFileSync(path.join(root, 'index.html'), path.join(dist, 'video.html'));
+fs.copyFileSync(path.join(root, 'live.html'), path.join(dist, 'live.html'));
+fs.copyFileSync(path.join(root, 'show.html'), path.join(dist, 'show.html'));
+fs.copyFileSync(path.join(root, home), path.join(dist, 'index.html'));
+fs.writeFileSync(path.join(dist, '.nojekyll'), '');           // GitHub Pages: serve the files exactly as they are
+
+// Fonts travel with the folder, so nothing is fetched from the internet. The app's own stylesheet imports
+// Google Fonts; in this copy that import points at the bundled files instead (the source prototype is untouched).
+fs.cpSync(path.join(root, 'fonts'), path.join(dist, 'fonts'), { recursive: true });
+const baseCss = path.join(dist, 'app', 'css', 'base.css');
+const css = fs.readFileSync(baseCss, 'utf8');
+const marker = "@import url('https://fonts.googleapis.com";
+const at = css.indexOf(marker);
+if (at < 0) throw new Error('The Google Fonts import in the app stylesheet was not found; the offline copy would need internet.');
+const end = css.indexOf(';', at) + 1;
+fs.writeFileSync(baseCss, css.slice(0, at) + "@import url('../../fonts/fonts.css');" + css.slice(end));
+
+// Offline launchers: nothing to install. Windows uses its built-in PowerShell, Mac its built-in Ruby or Python.
+fs.copyFileSync(path.join(root, 'offline', 'serve.ps1'), path.join(dist, 'serve.ps1'));
+fs.copyFileSync(path.join(root, 'offline', 'READ ME.txt'), path.join(dist, 'READ ME.txt'));
+fs.writeFileSync(path.join(dist, 'START.bat'),
+  ['@echo off', 'title PharmOfCourse demo', 'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0serve.ps1"', ''].join('\r\n'));
+fs.writeFileSync(path.join(dist, 'start.command'), [
+  '#!/bin/sh',
+  '# PharmOfCourse demo - local launcher for Mac. Needs nothing installed and no internet.',
+  'cd "$(dirname "$0")"',
+  'PORT=4190',
+  'echo; echo "  PharmOfCourse demo is running at http://localhost:$PORT/"',
+  'echo "  Keep this window open while you present. Close it to stop."; echo',
+  '(sleep 1; open "http://localhost:$PORT/") &',
+  'if [ -x /usr/bin/ruby ]; then exec /usr/bin/ruby -run -e httpd . -p $PORT --bind-address=127.0.0.1 2>/dev/null',
+  'else exec python3 -m http.server $PORT --bind 127.0.0.1 2>/dev/null; fi',
+  ''].join('\n'), { mode: 0o755 });
+
+// Nothing in the folder may load from the internet.
+let files = 0, bytes = 0;
+(function walk(d){
+  for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, e.name);
+    if (e.isDirectory()) { walk(p); continue; }
+    files++; bytes += fs.statSync(p).size;
+    if (['.html', '.css'].includes(path.extname(e.name))) {
+      const text = fs.readFileSync(p, 'utf8');
+      for (const bad of ['fonts.googleapis.com', 'fonts.gstatic.com', 'src="http', "@import url('http", '@import url("http', 'rel="stylesheet" href="http'])
+        if (text.includes(bad)) throw new Error('Loads from the internet (' + bad + '): ' + p);
+    }
+  }
+})(dist);
+
+// The zip to hand over. PowerShell's own zipper, so nothing extra is needed on this machine.
+const zip = path.join(root, 'PharmOfCourse-demo-offline.zip');
+fs.rmSync(zip, { force: true });
+try {
+  execFileSync('powershell', ['-NoProfile', '-Command', `Compress-Archive -Path '${dist}\\*' -DestinationPath '${zip}'`], { stdio: 'pipe' });
+} catch (e) { console.warn('Zip not written (dist/ itself is fine): ' + String(e.message).split('\n')[0]); }
+
+console.log(`dist/ ready: ${files} files, ${(bytes / 1048576).toFixed(1)} MB. "/" opens ${home}.` + (fs.existsSync(zip) ? ` Zip: ${(fs.statSync(zip).size / 1048576).toFixed(1)} MB.` : ''));

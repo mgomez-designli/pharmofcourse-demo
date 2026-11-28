@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PharmOfCourse · How it works (conference video preview)</title>
+<link rel="icon" href="app/assets/favicon.svg">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+:root{
+  --forest:#173f35; --forest-deep:#0e2f28; --forest-ink:#08201b; --forest-soft:#1f4b3e;
+  --lime:#b1c74b; --lime-soft:#e1e8b8; --paper:#fbf9f4; --mist:#c5d3cc;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#050f0d;overflow:hidden;font-family:'Plus Jakarta Sans','Avenir Next',sans-serif;-webkit-font-smoothing:antialiased}
+
+/* The 1920 x 1080 frame. Everything inside is the video. */
+#fit{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;color:#fff;
+  background:radial-gradient(1200px 900px at 80% 50%,#245a4a 0%,var(--forest) 45%,var(--forest-deep) 100%)}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(700px 500px at 8% 100%,rgba(177,199,75,.13),transparent 70%)}
+
+/* Left column: what this step is */
+.copy{position:absolute;left:130px;top:0;bottom:0;width:1040px;display:flex;flex-direction:column;justify-content:center}
+.brand{position:absolute;left:130px;top:80px;display:flex;align-items:center;gap:20px;font-size:30px;font-weight:600;letter-spacing:-.02em}
+.brand img{width:76px;height:76px;object-fit:contain;background:var(--paper);border-radius:20px;padding:8px}
+.step{font-size:30px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);font-variant-numeric:tabular-nums}
+.title{margin:26px 0 0;font-size:100px;line-height:1.04;font-weight:600;letter-spacing:-.035em;text-wrap:balance;max-width:1000px}
+.sub{margin:34px 0 0;font-size:42px;line-height:1.3;font-weight:400;color:var(--mist);max-width:860px;text-wrap:pretty}
+.copy__inner{transition:opacity .36s ease,transform .36s ease}
+.copy__inner.is-out{opacity:0;transform:translateY(26px)}
+
+.rail{position:absolute;left:130px;bottom:86px;width:860px;display:flex;gap:10px}
+.rail span{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;cursor:pointer}
+.rail i{display:block;height:100%;width:0;background:var(--lime);border-radius:99px}
+
+/* Phone: as tall as the frame allows (1064 of 1080 px). The app renders live, so it stays sharp at any size. */
+.phone-wrap{position:absolute;left:1353px;top:50%;width:410px;height:864px;transform:translateY(-50%) scale(1.231);transform-origin:50% 50%}
+.phone{position:absolute;inset:0;border-radius:56px;background:#0b0f0e;padding:10px;
+  box-shadow:0 0 0 2px #2b3532,0 0 0 3px #000,0 50px 110px rgba(0,0,0,.5),0 18px 36px rgba(0,0,0,.35)}
+.screen{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;background:#fafbf9;isolation:isolate}
+.screen iframe,.screen video{position:absolute;inset:0;width:390px;height:844px;border:0;background:#fafbf9;display:block}
+.screen video{object-fit:cover}
+.screen iframe{transition:transform .5s cubic-bezier(.3,.8,.25,1),opacity .22s ease}
+.screen iframe.is-right{transform:translateX(100%)}
+.screen iframe.is-left{transform:translateX(-28%);opacity:.4}
+.screen iframe.is-hidden{opacity:0}
+.statusbar{position:absolute;top:0;left:0;right:0;height:44px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 30px;color:#173f35;font-size:15px;font-weight:600;pointer-events:none}
+.statusbar svg{height:13px;display:block}
+.statusbar .icons{display:flex;gap:6px;align-items:center}
+.island{position:absolute;top:10px;left:50%;width:108px;height:30px;margin-left:-54px;border-radius:20px;background:#0b0f0e;z-index:6}
+.homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:9px;background:#173f35;z-index:5;pointer-events:none}
+.tap{position:absolute;z-index:7;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;pointer-events:none;opacity:0;
+  background:rgba(23,63,53,.28);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 6px 18px rgba(0,0,0,.25)}
+.tap.is-on{animation:tap .75s ease-out forwards}
+@keyframes tap{0%{opacity:0;transform:scale(1.5)}25%{opacity:1;transform:scale(1)}55%{opacity:1;transform:scale(.82)}100%{opacity:0;transform:scale(1.25)}}
+
+/* Open and close cards */
+.card{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  background:radial-gradient(1100px 800px at 50% 45%,#245a4a 0%,var(--forest) 50%,var(--forest-deep) 100%);
+  opacity:0;pointer-events:none;transition:opacity .6s ease}
+.card.is-on{opacity:1}
+.card img{width:300px;height:auto;background:var(--paper);border-radius:56px;padding:26px 30px}
+.card h1{margin:54px 0 0;font-size:112px;font-weight:600;letter-spacing:-.04em;line-height:1}
+.card p{margin:26px 0 0;font-size:44px;color:var(--lime-soft);font-weight:500}
+
+/* Review controls: outside the frame, never part of the video */
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;
+  font:500 13px/1 system-ui,sans-serif;color:#cfd8d4;background:rgba(5,15,13,.82);backdrop-filter:blur(8px)}
+#bar button{font:inherit;color:#fff;background:#1f4b3e;border:1px solid #2f6654;border-radius:8px;padding:8px 14px;cursor:pointer}
+#bar button:hover{background:#285a4a}
+#bar .time{font-variant-numeric:tabular-nums;min-width:86px;text-align:center}
+body.clean #bar{display:none}
+</style>
+</head>
+<body>
+<div id="fit"><div id="stage">
+
+  <div class="brand"><img src="app/assets/brand/logo.png" alt=""><span>PharmOfCourse</span></div>
+
+  <div class="copy"><div class="copy__inner" id="copy">
+    <div class="step" id="step"></div>
+    <h2 class="title" id="title"></h2>
+    <p class="sub" id="sub"></p>
+  </div></div>
+  <div class="rail" id="rail"></div>
+
+  <div class="phone-wrap" id="phone"><div class="phone"><div class="screen" id="screen">
+    <iframe id="fa" title="App screen" tabindex="-1"></iframe>
+    <iframe id="fb" title="App screen" class="is-right" tabindex="-1"></iframe>
+    <div class="statusbar"><span>9:41</span><span class="icons">
+      <svg viewBox="0 0 20 13" fill="currentColor"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="5.5" y="6" width="3" height="7" rx="1"/><rect x="11" y="3" width="3" height="10" rx="1"/><rect x="16.5" y="0" width="3" height="13" rx="1"/></svg>
+      <svg viewBox="0 0 18 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M1.5 4.6a11 11 0 0 1 15 0M4.3 7.6a7 7 0 0 1 9.4 0"/><circle cx="9" cy="11" r="1.4" fill="currentColor" stroke="none"/></svg>
+      <svg viewBox="0 0 28 13" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="23" height="12" rx="3.5" opacity=".5"/><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor" stroke="none"/><path d="M25.5 4.5v4" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg>
+    </span></div>
+    <div class="island"></div>
+    <div class="homebar"></div>
+    <div class="tap" id="tap"></div>
+  </div></div></div>
+
+  <div class="card is-on" id="intro"><img src="app/assets/brand/logo.png" alt=""><h1>PharmOfCourse</h1><p>How the app works</p></div>
+  <div class="card" id="outro"><img src="app/assets/brand/logo.png" alt=""><h1>PharmOfCourse</h1><p>NAPLEX review, one clear next step every day.</p></div>
+
+</div></div>
+
+<div id="bar">
+  <button id="btn-play" type="button">Pause</button>
+  <button id="btn-restart" type="button">Restart</button>
+  <span class="time" id="clock">0:00</span>
+  <span>Space = play / pause · click a bar segment to jump · add <b>?clean</b> to hide this strip</span>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   The storyboard. One entry per caption.
+   page    real app screen to open (served from the prototype, untouched).
+           Leave it out to stay on the screen the phone is already showing.
+   enter   'push' (new screen slides in) or 'fade' (tab change / cut)
+   actions what happens on the phone, in order:
+           ['wait', ms] · ['scroll', toY, ms] · ['scrollBy', px, ms]
+           ['tap', selector]   shows the finger only
+           ['click', selector] shows the finger and presses the real control
+------------------------------------------------------------------- */
+const APP = 'app/pages/';
+const SCENES = [
+  /* --- pick a module --- */
+  { title: "Pick your module.",
+    sub: "Start with Foundational knowledge or Top drugs.",
+    page: 'home.html?course=drugs', enter: 'fade',
+    actions: [['wait',2000],['click','#home-course a[href*="course=foundations"]'],['wait',1900]] },
+
+  { title: "Today’s session is ready.",
+    sub: "No study plan to build. Home always points to your next step.",
+    actions: [['wait',500],['scroll',300,1500],['wait',1300],['tap','#home-today a.button']] },
+
+  { title: "Study it in about 20 minutes.",
+    sub: "A snapshot of the essentials, references, and a place for your own notes.",
+    page: 'session.html?course=foundations&day=1', enter: 'push',
+    actions: [['wait',1100],['scroll',560,2200],['wait',900],['tap','#quiz-bar-go']] },
+
+  /* --- the quiz: the heart of the video --- */
+  { title: "Then, the daily quiz.",
+    sub: "Ten questions on what you just studied. At your own pace, or against the clock.",
+    page: 'quiz-prep.html?course=foundations&day=1', enter: 'push',
+    actions: [['wait',1900],['scroll',240,1500],['wait',1700],['click','button[type=submit]'],['wait',1100]] },
+
+  { title: "One question at a time.",
+    sub: "Read it, choose your answer, submit.",
+    actions: [['wait',2600],['click','#quiz-options label:nth-of-type(2)'],['wait',1500],['click','#quiz-submit'],['wait',1300]] },
+
+  { title: "Each answer locks when you submit.",
+    sub: "Your progress saves as you go. Leave any time and pick up where you left off.",
+    actions: [['wait',2000],['click','#quiz-options label:nth-of-type(3)'],['wait',1300],['click','#quiz-submit'],
+              ['wait',2200],['click','#quiz-options label:nth-of-type(1)'],['wait',1300],['click','#quiz-submit'],['wait',1500]] },
+
+  { title: "Ten questions and you’re done.",
+    sub: "Finish the quiz to see your score right away.",
+    page: 'quiz.html?day=1&q=10', enter: 'fade',
+    actions: [['wait',2000],['click','#quiz-options label:nth-of-type(3)'],['wait',1400],['tap','#quiz-submit']] },
+
+  { title: "Pass with 80% and the next day opens.",
+    sub: "Didn’t pass? Review and try again. A retake never undoes a pass.",
+    page: 'result.html?outcome=pass', enter: 'push',
+    actions: [['wait',3000],['scroll',470,2000],['wait',2000]] },
+
+  { title: "Every answer, explained.",
+    sub: "Open any question to see the correct answer and why.",
+    actions: [['wait',400],['click','#review-list details[data-right="true"] summary'],['wait',500],['scrollBy',470,1500],['wait',4200]] },
+
+  /* --- the big picture --- */
+  { title: "The whole path, already in order.",
+    sub: "Courses, weeks and sessions are sequenced for you. Just follow along.",
+    page: 'curriculum.html?demo=progress', enter: 'fade',
+    actions: [['wait',1400],['scroll',270,2200],['wait',600],['scroll',500,2000],['wait',900]] },
+
+  { title: "Always know where you stand.",
+    sub: "Progress by module, and every quiz attempt in one place.",
+    page: 'progress.html?demo=progress', enter: 'fade',
+    actions: [['wait',1500],['scroll',520,2400],['wait',1500]] },
+];
+const INTRO_MS = 2600, OUTRO_MS = 3200, LOOP = true;
+
+/* ---------- plumbing ---------- */
+const $ = id => document.getElementById(id);
+const frames = [$('fa'), $('fb')];
+let front = 0, runId = 0, paused = false, elapsed = 0, lastTick = performance.now();
+
+function fit(){
+  const clean = document.body.classList.contains('clean');
+  const s = Math.min(innerWidth / 1920, (innerHeight - (clean ? 0 : 44)) / 1080);
+  $('fit').style.transform = `scale(${s}) translate(-50%,-50%)`;
+  $('fit').style.top = clean ? '50%' : 'calc(50% - 22px)';
+}
+if (new URLSearchParams(location.search).has('clean')) document.body.classList.add('clean');
+addEventListener('resize', fit); fit();
+
+class Stop extends Error {}
+// A pausable wait: time only moves while playing.
+function wait(ms, id){
+  return new Promise((res, rej) => {
+    let left = ms, prev = performance.now();
+    requestAnimationFrame(function tick(){          // always at least one frame
+      const now = performance.now();
+      if (id !== runId) return rej(new Stop());
+      if (!paused) left -= now - prev;
+      prev = now;
+      (left <= 0 && !paused) ? res() : requestAnimationFrame(tick);
+    });
+  });
+}
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+
+// Every time a screen loads in the phone (including when the app itself navigates after a real tap):
+// give it the same insets the prototype's own phone preview does, and hide scrollbars.
+function prep(frame){
+  const d = frame.contentDocument; if (!d || !d.head) return;
+  d.documentElement.style.setProperty('--device-top', '44px');
+  d.documentElement.style.setProperty('--device-bottom', '28px');
+  const st = d.createElement('style');
+  st.textContent = 'html{scrollbar-width:none;scroll-behavior:auto!important}::-webkit-scrollbar{display:none}';
+  d.head.appendChild(st);
+  frame.contentWindow.addEventListener('pagehide', () => { frame.style.opacity = '0'; });  // soft blink between app pages
+  frame.style.opacity = '';
+}
+frames.forEach(f => f.addEventListener('load', () => prep(f)));
+
+function load(frame, page){
+  return new Promise(res => {
+    const done = () => { frame.removeEventListener('load', done); setTimeout(res, 120); };
+    frame.addEventListener('load', done);
+    frame.src = APP + page;
+  });
+}
+async function scrollTo(frame, y, ms, id){
+  const el = frame.contentDocument.scrollingElement;
+  const from = el.scrollTop, to = Math.max(0, Math.min(y, el.scrollHeight - el.clientHeight));
+  const t0 = elapsed; let t = 0;                    // `elapsed` stops while paused
+  while (t < ms){
+    await wait(0, id);
+    t = elapsed - t0;
+    el.scrollTop = from + (to - from) * ease(Math.min(1, t / ms));
+  }
+}
+async function tap(frame, selector, id, press){
+  const d = frame.contentDocument;
+  const el = [...d.querySelectorAll(selector)].find(e => e.getClientRects().length);
+  if (!el) { console.warn('No element for', selector); return; }
+  let r = el.getBoundingClientRect();
+  if (r.top < 110 || r.bottom > 740){ // bring it into view first
+    await scrollTo(frame, d.scrollingElement.scrollTop + r.top - 330, 1100, id);
+    await wait(350, id);
+    r = el.getBoundingClientRect();
+  }
+  const dot = $('tap');
+  dot.style.left = (r.left + Math.min(r.width / 2, 150)) + 'px';
+  dot.style.top = (r.top + r.height / 2) + 'px';
+  dot.classList.remove('is-on'); void dot.offsetWidth; dot.classList.add('is-on');
+  await wait(330, id);
+  if (press) el.click();
+  await wait(470, id);
+}
+
+function setCopy(i){
+  const s = SCENES[i];
+  $('step').textContent = `Step ${String(i + 1).padStart(2,'0')} / ${String(SCENES.length).padStart(2,'0')}`;
+  $('title').textContent = s.title;
+  $('sub').textContent = s.sub;
+}
+function rail(i, frac){
+  [...$('rail').children].forEach((seg, n) => { seg.firstChild.style.width = (n < i ? 100 : n === i ? frac * 100 : 0) + '%'; });
+}
+const sceneMs = s => s.actions.reduce((a, x) => a + (x[0] === 'wait' ? x[1] : x[0].startsWith('scroll') ? x[2] : 800), 0);
+
+async function play(startAt = 0){
+  while (startAt > 0 && !SCENES[startAt].page) startAt--;   // a jump lands on the screen that step belongs to
+  const id = ++runId;
+  try { localStorage.clear(); } catch (e) {}          // this preview's own origin only: every run starts as a new student
+  elapsed = 0;
+  $('outro').classList.remove('is-on');
+  frames.forEach(f => { f.className = ''; f.style.zIndex = ''; }); frames[1 - front].className = 'is-right';
+  $('copy').classList.add('is-out'); rail(startAt, 0);
+
+  try {
+    if (startAt === 0){
+      $('intro').classList.add('is-on');
+      await Promise.all([load(frames[front], SCENES[0].page), wait(INTRO_MS, id)]);
+      $('intro').classList.remove('is-on');
+    } else {
+      $('intro').classList.remove('is-on');
+      await load(frames[front], SCENES[startAt].page);
+    }
+
+    for (let i = startAt; i < SCENES.length; i++){
+      const s = SCENES[i], cur = frames[front], nxt = frames[1 - front];
+      setCopy(i); $('copy').classList.remove('is-out');
+
+      // If the next caption opens a new screen, load it behind the scenes while this one plays.
+      const upcoming = SCENES[i + 1];
+      const ready = upcoming && upcoming.page ? load(nxt, upcoming.page) : Promise.resolve();
+
+      const total = sceneMs(s); let done = 0;
+      (async () => { const t0 = elapsed; while (id === runId && done < 1){ done = Math.min(1, (elapsed - t0) / total); rail(i, done); await wait(0, id); } })().catch(() => {});
+
+      for (const [kind, a, b] of s.actions){
+        if (kind === 'wait') await wait(a, id);
+        else if (kind === 'scroll') await scrollTo(cur, a, b, id);
+        else if (kind === 'scrollBy') await scrollTo(cur, cur.contentDocument.scrollingElement.scrollTop + a, b, id);
+        else await tap(cur, a, id, kind === 'click');
+      }
+      done = 1; rail(i, 1);
+      if (!upcoming) break;
+
+      await ready;
+      $('copy').classList.add('is-out');
+      if (!upcoming.page){ await wait(380, id); continue; }   // same screen, new caption
+
+      nxt.style.opacity = '';
+      if (upcoming.enter === 'push'){
+        nxt.className = 'is-right'; void nxt.offsetWidth;
+        nxt.className = ''; nxt.style.zIndex = 2; cur.style.zIndex = 1; cur.className = 'is-left';
+      } else {
+        nxt.className = 'is-hidden'; nxt.style.zIndex = 2; cur.style.zIndex = 1; void nxt.offsetWidth; nxt.className = '';
+      }
+      await wait(520, id);
+      cur.className = 'is-right'; front = 1 - front;
+    }
+
+    await wait(500, id);
+    $('outro').classList.add('is-on');
+    await wait(OUTRO_MS, id);
+    if (LOOP) play(0);
+  } catch (e) { if (!(e instanceof Stop)) throw e; }
+}
+
+/* ---------- controls ---------- */
+SCENES.forEach((_, i) => { const seg = document.createElement('span'); seg.appendChild(document.createElement('i')); seg.onclick = () => play(i); $('rail').appendChild(seg); });
+function toggle(){ paused = !paused; $('btn-play').textContent = paused ? 'Play' : 'Pause'; }
+$('btn-play').onclick = toggle;
+$('btn-restart').onclick = () => { if (paused) toggle(); play(0); };
+addEventListener('keydown', e => { if (e.code === 'Space'){ e.preventDefault(); toggle(); } });
+(function clock(now){
+  if (!paused) elapsed += now - lastTick; lastTick = now;
+  const s = Math.floor(elapsed / 1000); $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  requestAnimationFrame(clock);
+})(performance.now());
+
+play(0);
+</script>
+</body>
+</html>

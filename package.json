@@ -1,0 +1,10 @@
+{
+  "name": "pharmofcourse-conference-video",
+  "private": true,
+  "scripts": {
+    "start": "node serve.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^25.19.0"
+  }
+}
