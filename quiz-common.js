@@ -56,13 +56,13 @@ const quizPoints = (ok, ms) => ok ? 500 + Math.round(500 * (1 - Math.min(ms, QUE
    Where a phone sends the email of the person playing. Empty = nowhere (the big screen keeps its own list
    when the quiz is played live). Fill both in to record every player in PostHog, live or on their own.
 ------------------------------------------------------------------- */
-const QUIZ_POSTHOG_KEY = '';
+const QUIZ_POSTHOG_KEY = 'phc_CRXUHbrYubFbB3Fdk84bF2s2vAkkWtYCAtB3WxR2eJ2x';   // the landing page's public PostHog token
 const QUIZ_POSTHOG_HOST = 'https://us.i.posthog.com';
 // "Get the app" on the last phone screen. Empty = the button is not shown.
-const QUIZ_APP_URL = '';
+const QUIZ_APP_URL = 'https://www.pharmofcourse.com/?utm_source=conference&utm_medium=quiz';
 
 function quizSaveLead(lead){
-  if (!QUIZ_POSTHOG_KEY) return false;
+  if (!QUIZ_POSTHOG_KEY || /@example\.com$/i.test(String(lead.email).trim())) return false;   // test addresses are never sent
   const email = String(lead.email).trim().toLowerCase();
   const body = JSON.stringify({ api_key: QUIZ_POSTHOG_KEY, event: 'conference_quiz_played', distinct_id: email,
     properties: { email, name: lead.name, source: 'conference_quiz', mode: lead.mode, score: lead.score, correct: lead.correct,
