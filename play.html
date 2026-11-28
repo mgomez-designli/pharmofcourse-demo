@@ -32,6 +32,8 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--lime);outline-o
 .fine{font-size:13px;line-height:1.45;color:rgba(255,255,255,.7)}
 .btn{height:60px;border:none;border-radius:16px;background:var(--lime);color:var(--forest);font-size:18px;font-weight:700;cursor:pointer;width:100%}
 .btn:disabled{opacity:.5}
+.btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4)}
+.btn.link{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .qtext{font-size:21px;line-height:1.35;font-weight:600;color:#fff}
 .track{height:10px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
 .track i{display:block;height:100%;width:100%;background:var(--lime);border-radius:99px}
@@ -65,14 +67,14 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--lime);outline-o
 
   <section class="view" id="v-join" hidden>
     <div class="eyebrow">Live quiz</div>
-    <h1>Three questions. One winner.</h1>
-    <p>Enter your name and email to play.</p>
+    <h1 id="join-title">Three questions. One winner.</h1>
+    <p id="join-sub">Enter your name and email to play.</p>
     <form id="join" novalidate>
       <label for="name">Name on the big screen<input id="name" name="name" maxlength="20" autocomplete="given-name" placeholder="Your first name" required></label>
-      <label for="email">Email<input id="email" name="email" type="email" inputmode="email" maxlength="120" autocomplete="email" placeholder="you@example.com" required></label>
+      <label for="email" id="email-field">Email<input id="email" name="email" type="email" inputmode="email" maxlength="120" autocomplete="email" placeholder="you@example.com" required></label>
       <div class="error" id="join-error" role="alert" hidden></div>
       <button class="btn" type="submit">Join the quiz</button>
-      <div class="fine">Your email is shared with PharmOfCourse so they can contact you about the app. It is never shown on the big screen.</div>
+      <div class="fine" id="join-fine">Your email is shared with PharmOfCourse so they can contact you about the app. It is never shown on the big screen.</div>
     </form>
   </section>
 
@@ -80,6 +82,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--lime);outline-o
     <div class="eyebrow" id="wait-eyebrow">You are in</div>
     <h1 id="wait-title"></h1>
     <p id="wait-sub"></p>
+    <button class="btn ghost push" type="button" id="solo-go" hidden>Play on your own now</button>
   </section>
 
   <section class="view" id="v-question" hidden>
@@ -88,43 +91,49 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--lime);outline-o
     <div class="qtext" id="q-text"></div>
     <div class="opts push" id="q-opts"></div>
     <p id="q-note" hidden></p>
+    <button class="btn" type="button" id="q-next" hidden>Next question</button>
   </section>
 
   <section class="view" id="v-final" hidden>
     <div class="eyebrow" id="f-eyebrow">Final result</div>
     <h1 id="f-title"></h1>
-    <div class="stats"><div><b id="f-place"></b><span>Your place</span></div><div><b id="f-score"></b><span>Points</span></div></div>
-    <div class="card push">
+    <div class="stats"><div><b id="f-place"></b><span id="f-place-label">Your place</span></div><div><b id="f-score"></b><span>Points</span></div></div>
+    <div class="card push" id="d-card">
       <h2 id="d-title">Want a discount on the app?</h2>
       <p id="d-text">Say yes and PharmOfCourse will email it to you.</p>
       <button class="btn" type="button" id="d-yes">Yes, send me the discount</button>
     </div>
+    <a class="btn link" id="app-link" hidden>Get the app</a>
   </section>
 </main>
 
 <script src="vendor/peerjs.min.js"></script>
+<script src="quiz-common.js"></script>
 <script>
-const QUIZ_PREFIX = 'pharmofcourse-quiz-';
 const $ = id => document.getElementById(id);
-const room = (new URLSearchParams(location.search).get('r') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+const params = new URLSearchParams(location.search);
+const room = (params.get('r') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+let solo = params.has('solo');                       // no big screen: this phone asks the questions itself
+const keepEmail = () => !solo || !!QUIZ_POSTHOG_KEY; // on its own, a phone only asks for an email it can deliver
 const store = { get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
 
 let pid = store.get('poc-quiz-pid');
 if (!pid){ pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2, '0')).join(''); store.set('poc-quiz-pid', pid); }
 let me = null; try { me = JSON.parse(store.get('poc-quiz-me')); } catch (e) {}
-let peer = null, conn = null, attempt = 0, state = null, endsAt = 0, picked = null;
+let peer = null, conn = null, attempt = 0, state = null, endsAt = 0, picked = null, lookingSince = 0;
 
 const VIEWS = ['v-none', 'v-join', 'v-wait', 'v-question', 'v-final'];
 const show = id => VIEWS.forEach(v => { $(v).hidden = v !== id; });
 const isOpen = () => conn && conn.open;
 const say = m => { if (isOpen()) try { conn.send(m); } catch (e) {} };
 
-/* ---------- connection: keeps trying until the big screen answers ---------- */
+/* ---------- with a big screen: keeps trying until it answers ---------- */
 function connect(){
+  if (solo) return;
   const mine = ++attempt;
   try { if (peer) peer.destroy(); } catch (e) {}
   conn = null; $('net').textContent = 'Connecting…';
-  const retry = () => { if (mine !== attempt) return; attempt++; setTimeout(connect, 2500); render(); };
+  const retry = () => { if (mine !== attempt || solo) return; attempt++; setTimeout(connect, 2500); render(); };
   const watchdog = setTimeout(() => { if (mine === attempt && !isOpen()) retry(); }, 9000);
   peer = new Peer();
   peer.on('open', () => {
@@ -137,9 +146,40 @@ function connect(){
   });
   peer.on('error', () => { clearTimeout(watchdog); retry(); });
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && room && !isOpen()) { attempt++; connect(); } });   // phone woke up
+document.addEventListener('visibilitychange', () => { if (!document.hidden && room && !solo && !isOpen()) { attempt++; connect(); } });   // phone woke up
 
-/* ---------- what the big screen tells this phone ---------- */
+/* ---------- without a big screen: the same quiz, played on this phone ---------- */
+const game = { qi: -1, score: 0, correct: 0, ans: null, last: null, t0: 0, timer: 0, wants: false };
+function soloState(phase){
+  const q = QUESTIONS[game.qi], asking = phase !== 'final';
+  return { solo: true, phase, n: game.qi + 1, total: QUESTIONS.length, name: me.name, count: 1,
+    q: asking ? { text: q.text, options: q.options } : null, left: QUESTION_MS, ms: QUESTION_MS,
+    answered: game.ans, right: phase === 'reveal' ? q.right : null, why: phase === 'reveal' ? q.why : null,
+    last: game.last, score: game.score, correct: game.correct, place: 1, wants: game.wants };
+}
+function soloStart(){
+  solo = true; attempt++; try { if (peer) peer.destroy(); } catch (e) {} conn = null; $('net').textContent = '';
+  Object.assign(game, { qi: -1, score: 0, correct: 0, wants: false });
+  soloNext();
+}
+function soloNext(){
+  clearTimeout(game.timer);
+  if (game.qi + 1 >= QUESTIONS.length){ game.ans = null; onState(soloState('final')); return lead(); }
+  game.qi++; game.ans = null; game.last = null; game.t0 = Date.now();
+  game.timer = setTimeout(soloReveal, QUESTION_MS);
+  onState(soloState('question'));
+}
+function soloReveal(){
+  clearTimeout(game.timer);
+  const ok = game.ans === QUESTIONS[game.qi].right, pts = quizPoints(ok, Date.now() - game.t0);
+  game.score += pts; if (ok) game.correct++;
+  game.last = { ok, pts, answered: game.ans !== null };
+  onState(soloState('reveal'));
+}
+// Sends this player to the list, when a destination is set in quiz-common.js.
+function lead(){ if (me && me.email) quizSaveLead({ name: me.name, email: me.email, mode: solo ? 'solo' : 'live', score: state ? state.score : null, correct: solo ? game.correct : null, wants: solo ? game.wants : !!(state && state.wants) }); }
+
+/* ---------- one state, whoever it comes from ---------- */
 function onState(m){
   const fresh = !state || state.phase !== m.phase || state.n !== m.n;
   state = m;
@@ -149,14 +189,23 @@ function onState(m){
 }
 
 function render(){
-  if (!room) return show('v-none');
-  if (!me) return show('v-join');
-  if (!state || !isOpen()){
+  if (!room && !solo) return show('v-none');
+  if (!me){
+    show('v-join');
+    $('join-title').textContent = solo ? 'Three NAPLEX questions.' : 'Three questions. One winner.';
+    $('join-sub').textContent = keepEmail() ? 'Enter your name and email to play.' : 'Enter your name to play. It takes one minute.';
+    $('email-field').hidden = !keepEmail(); $('join-fine').hidden = !keepEmail();
+    return;
+  }
+  if (!solo && (!state || !isOpen())){
     show('v-wait'); $('wait-eyebrow').textContent = 'Almost there';
     $('wait-title').textContent = 'Finding the quiz…';
     $('wait-sub').textContent = 'Keep this page open. You join as soon as the quiz opens on the big screen.';
+    if (!lookingSince){ lookingSince = Date.now(); setTimeout(render, 12500); }
+    $('solo-go').hidden = Date.now() - lookingSince < 12000;      // no big screen after a while: offer the quiz anyway
     return;
   }
+  lookingSince = 0; $('solo-go').hidden = true;
   const s = state;
   if (s.phase === 'lobby'){
     show('v-wait'); $('wait-eyebrow').textContent = 'You are in';
@@ -178,45 +227,60 @@ function render(){
       const l = document.createElement('b'); l.textContent = 'ABCD'[i];
       const t = document.createElement('span'); t.textContent = text;
       b.append(l, t); b.disabled = shown || locked;
-      b.onclick = () => { if (picked !== null) return; picked = i; say({ t: 'answer', n: s.n, c: i }); render(); };
+      b.onclick = () => {
+        if (picked !== null) return; picked = i;
+        if (s.solo){ game.ans = i; soloReveal(); } else { say({ t: 'answer', n: s.n, c: i }); render(); }
+      };
       box.appendChild(b);
     });
     const note = $('q-note'); note.hidden = !(shown || locked);
-    if (shown) note.textContent = (s.last && s.last.ok ? 'Correct. +' + s.last.pts + ' points. ' : s.last && s.last.answered ? 'Not this time. ' : 'No answer in time. ') + s.why + ' You are in place ' + s.place + ' of ' + s.count + '.';
+    if (shown) note.textContent = (s.last && s.last.ok ? 'Correct. +' + s.last.pts + ' points. ' : s.last && s.last.answered ? 'Not this time. ' : 'No answer in time. ') + s.why + (s.solo ? '' : ' You are in place ' + s.place + ' of ' + s.count + '.');
     else if (locked) note.textContent = 'Answer locked. Watch the big screen.';
+    $('q-next').hidden = !(s.solo && shown);
+    $('q-next').textContent = s.n < s.total ? 'Next question' : 'See my score';
     return;
   }
   show('v-final');
-  const won = s.place === 1;
-  $('f-eyebrow').textContent = won ? 'Winner' : 'Final result';
-  $('f-title').textContent = won ? 'You won, ' + s.name + '.' : 'Well played, ' + s.name + '.';
-  $('f-place').textContent = s.place + ' of ' + s.count;
+  const won = !s.solo && s.place === 1;
+  $('f-eyebrow').textContent = s.solo ? 'Your score' : won ? 'Winner' : 'Final result';
+  $('f-title').textContent = won ? 'You won, ' + s.name + '.' : s.solo ? 'Nice work, ' + s.name + '.' : 'Well played, ' + s.name + '.';
+  $('f-place-label').textContent = s.solo ? 'Correct answers' : 'Your place';
+  $('f-place').textContent = s.solo ? s.correct + ' of ' + s.total : s.place + ' of ' + s.count;
   $('f-score').textContent = Number(s.score).toLocaleString('en-US');
-  $('d-yes').hidden = s.wants;
+  $('d-card').hidden = !me.email;
+  $('d-yes').hidden = s.wants; $('d-yes').disabled = false;
   $('d-title').textContent = s.wants ? 'Done. Your discount is on its way.' : 'Want a discount on the app?';
   $('d-text').textContent = s.wants ? 'PharmOfCourse will email it to ' + me.email + '.' : 'Say yes and PharmOfCourse will email it to you.';
+  if (QUIZ_APP_URL){ $('app-link').hidden = false; $('app-link').href = QUIZ_APP_URL; }
 }
 (function tick(){
   if (state && state.phase === 'question') $('q-bar').style.width = Math.max(0, (endsAt - Date.now()) / state.ms * 100) + '%';
   requestAnimationFrame(tick);
 })();
 
-/* ---------- joining ---------- */
+/* ---------- buttons ---------- */
 $('join').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('name').value.trim(), email = $('email').value.trim(), err = $('join-error');
-  const problem = !name ? 'Enter your name.' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Enter a valid email, like you@example.com.' : '';
+  const name = $('name').value.trim(), email = keepEmail() ? $('email').value.trim() : '', err = $('join-error');
+  const problem = !name ? 'Enter your name.' : keepEmail() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Enter a valid email, like you@example.com.' : '';
   err.hidden = !problem; err.textContent = problem;
   if (problem) return;
   me = { name, email }; store.set('poc-quiz-me', JSON.stringify(me));
+  lead();
+  if (solo) return soloStart();
   say({ t: 'join', pid, name, email });
   render();
 });
-$('d-yes').onclick = () => { say({ t: 'discount' }); $('d-yes').disabled = true; };
+$('solo-go').onclick = soloStart;
+$('q-next').onclick = soloNext;
+$('d-yes').onclick = () => {
+  $('d-yes').disabled = true;
+  if (state.solo){ game.wants = true; lead(); onState(soloState('final')); } else { say({ t: 'discount' }); state.wants = true; lead(); }
+};
 
-if (me){ $('name').value = me.name; $('email').value = me.email; me = null; }   // returning player: details prefilled, one tap to join
+if (me){ $('name').value = me.name; $('email').value = me.email || ''; me = null; }   // returning player: details prefilled, one tap to join
 render();
-if (room) connect();
+if (room && !solo) connect();
 </script>
 </body>
 </html>

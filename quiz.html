@@ -135,23 +135,6 @@ body.bare .tools,body.bare .status{display:none}
 <script src="vendor/peerjs.min.js"></script>
 <script src="quiz-common.js"></script>
 <script>
-/* ------------------------------------------------------------------
-   The questions. Sample calculations, to be replaced with the real ones.
-   `right` is the position of the correct option, starting at 0.
-------------------------------------------------------------------- */
-const QUESTIONS = [
-  { text: "A patient weighs 176 lb. The order is 5 mg/kg/day in two equally divided doses. How many milligrams is each dose?",
-    options: ["200 mg", "400 mg", "440 mg", "880 mg"], right: 0,
-    why: "176 lb ÷ 2.2 = 80 kg. 80 kg × 5 mg/kg = 400 mg a day, split in two." },
-  { text: "How many grams of dextrose are in 500 mL of D5W?",
-    options: ["5 g", "25 g", "50 g", "250 g"], right: 1,
-    why: "D5W is 5 g per 100 mL. 5 g × 5 = 25 g." },
-  { text: "An IV infusion runs at 125 mL per hour. How many liters infuse in 24 hours?",
-    options: ["1.25 L", "2.5 L", "3 L", "12.5 L"], right: 2,
-    why: "125 mL × 24 hours = 3,000 mL, which is 3 L." },
-];
-const QUESTION_MS = 20000;
-
 /* ---------- state ---------- */
 const $ = id => document.getElementById(id);
 const room = quizRoom();
@@ -220,7 +203,7 @@ function reveal(){
   const q = QUESTIONS[qi];
   players.forEach(p => {
     const a = p.answers[qi], ok = !!a && a.c === q.right;
-    const pts = ok ? 500 + Math.round(500 * (1 - Math.min(a.ms, QUESTION_MS) / QUESTION_MS)) : 0;   // right answer, plus speed
+    const pts = quizPoints(ok, a ? a.ms : 0);
     p.score += pts; p.time += a ? a.ms : QUESTION_MS; p.last = { ok, pts, answered: !!a };
   });
   saveLeads(); broadcast(); render();

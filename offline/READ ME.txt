@@ -43,6 +43,10 @@ LIVE QUIZ (this part needs internet on this computer)
   "Download emails"     Saves the list of everyone who joined as a spreadsheet file.
   "Back to video"       Returns to the video.
 
+  No internet on this computer? The code on the last card changes by itself: each
+  person plays the same three questions alone on their phone and gets a score.
+  Nothing shows on the big screen and there is no winner.
+
   The emails are kept in this browser on this computer. Download them before you
   clear the browser or change computers.
 

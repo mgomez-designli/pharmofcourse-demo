@@ -42,7 +42,7 @@ body.live .tap.is-on{animation:tap-live .55s ease-out forwards}
 /* Open and close cards */`);
 
 rep('<p>NAPLEX review, one clear next step every day.</p></div>', `<p>NAPLEX review, one clear next step every day.</p>
-    <div class="join"><div class="qr" id="outro-qr"></div><div><b>Live quiz next.</b><span>Scan to join. Three questions, one winner.</span></div></div></div>`);
+    <div class="join"><div class="qr" id="outro-qr"></div><div><b id="join-title">Live quiz next.</b><span id="join-sub">Scan to join. Three questions, one winner.</span></div></div></div>`);
 rep('OUTRO_MS = 3200', 'OUTRO_MS = 14000');
 
 /* ---- markup ---- */
@@ -159,7 +159,21 @@ $('takeover').addEventListener('click', takeover);
 $('resume').onclick = resume;
 $('startover').onclick = startOver;
 $('openquiz').onclick = () => { location.href = 'quiz.html'; };
-quizDrawQR($('outro-qr'), quizJoinUrl());
+// The end card's code. With internet on this computer it joins the live quiz on this screen. Without it (or with
+// show.html?solo) it opens the same three questions on each phone, which uses its own connection.
+function endCard(live){
+  quizDrawQR($('outro-qr'), live ? quizJoinUrl() : quizSoloUrl());
+  $('join-title').textContent = live ? 'Live quiz next.' : 'Try three NAPLEX questions.';
+  $('join-sub').textContent = live ? 'Scan to join. Three questions, one winner.' : 'Scan to play on your phone. It takes one minute.';
+}
+function checkInternet(){
+  if (new URLSearchParams(location.search).has('solo') || !navigator.onLine) return endCard(false);
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 5000);
+  fetch(QUIZ_PUBLIC + 'quiz-common.js?' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: stop.signal })
+    .then(() => endCard(true), () => endCard(false)).finally(() => clearTimeout(t));
+}
+endCard(navigator.onLine && !new URLSearchParams(location.search).has('solo')); checkInternet();
+addEventListener('online', checkInternet); addEventListener('offline', checkInternet); setInterval(checkInternet, 60000);
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 if (new URLSearchParams(location.search).has('bare')) document.body.classList.add('bare');
 (function clock(now){
