@@ -1,8 +1,7 @@
 // Builds dist/: a self-contained static folder that any static host can serve, or a laptop with no internet.
-//   node tools/build-dist.js            -> the combined page (video + live) opens at "/"
-//   node tools/build-dist.js video      -> the video opens at "/"
-//   node tools/build-dist.js live       -> the live demo opens at "/"
-// All three pages are always included: /video.html, /live.html, /show.html.
+//   node tools/build-dist.js
+// Only the combined page (video + live demo + quiz) is delivered, in its two looks:
+//   "/" (also /show.html) = first look · /show2.html = second look. The video-only and live-only pages stay local.
 // It also writes PharmOfCourse-demo-offline.zip next to dist/ (the same folder, zipped, to hand over).
 const fs = require('fs');
 const path = require('path');
@@ -10,19 +9,17 @@ const { execFileSync } = require('child_process');
 const root = path.resolve(__dirname, '..');
 const app = path.resolve(root, '..', 'PharmOfCourse-v2');   // the real app screens (read-only source)
 const dist = path.join(root, 'dist');
-const home = { video: 'index.html', live: 'live.html' }[process.argv[2]] || 'show.html';
+const home = 'show.html';
 
 require('./build-show.js');                                   // show.html always matches the current storyboard
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, 'app'), { recursive: true });
 for (const dir of ['pages', 'css', 'js', 'assets']) fs.cpSync(path.join(app, dir), path.join(dist, 'app', dir), { recursive: true });
-fs.copyFileSync(path.join(root, 'index.html'), path.join(dist, 'video.html'));
-fs.copyFileSync(path.join(root, 'live.html'), path.join(dist, 'live.html'));
 fs.copyFileSync(path.join(root, 'show.html'), path.join(dist, 'show.html'));
 fs.copyFileSync(path.join(root, home), path.join(dist, 'index.html'));
 // The live quiz: big screen, phones, and the two small libraries they use (the quiz itself needs internet).
-for (const f of ['quiz.html', 'play.html', 'quiz-common.js', 'show-live.html', 'show-solo.html']) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+for (const f of ['quiz.html', 'play.html', 'quiz-common.js', 'show-live.html', 'show-solo.html', 'show2.html', 'show2-live.html', 'show2-solo.html']) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 fs.cpSync(path.join(root, 'vendor'), path.join(dist, 'vendor'), { recursive: true });
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');           // GitHub Pages: serve the files exactly as they are
 
@@ -35,6 +32,7 @@ for (const f of fs.readdirSync(path.join(dist, 'app', 'pages')).filter(f => f.en
 }
 // The file to double-click. It only forwards to the demo.
 fs.writeFileSync(path.join(dist, 'OPEN THE DEMO.html'), '<!doctype html><meta charset="utf-8"><title>PharmOfCourse demo</title><meta http-equiv="refresh" content="0;url=index.html"><a href="index.html">Open the PharmOfCourse demo</a>\n');
+fs.writeFileSync(path.join(dist, 'OPEN THE DEMO - second look.html'), '<!doctype html><meta charset="utf-8"><title>PharmOfCourse demo</title><meta http-equiv="refresh" content="0;url=show2.html"><a href="show2.html">Open the PharmOfCourse demo (second look)</a>\n');
 
 // Fonts travel with the folder, so nothing is fetched from the internet. The app's own stylesheet imports
 // Google Fonts; in this copy that import points at the bundled files instead (the source prototype is untouched).
@@ -55,7 +53,7 @@ fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ v: stamp }));
 const fresh = `<script>(function(){var v='${stamp}';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(!j.v||j.v===v)return;try{if(sessionStorage.getItem('poc-build')===j.v)return;sessionStorage.setItem('poc-build',j.v)}catch(e){}
   var u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.href)}).catch(function(){})})();</script>`;
-for (const f of fs.readdirSync(dist).filter(f => f.endsWith('.html') && f !== 'OPEN THE DEMO.html')) {
+for (const f of fs.readdirSync(dist).filter(f => f.endsWith('.html') && !f.startsWith('OPEN THE DEMO'))) {
   let t = fs.readFileSync(path.join(dist, f), 'utf8');
   for (const src of ['quiz-common.js', 'vendor/peerjs.min.js', 'vendor/qrcode.js']) t = t.split('src="' + src + '"').join('src="' + src + '?v=' + stamp + '"');
   if (!t.includes('<head>')) throw new Error('No <head> in ' + f);

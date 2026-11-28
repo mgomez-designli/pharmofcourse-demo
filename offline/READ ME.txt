@@ -9,12 +9,17 @@ HOW TO OPEN IT
   2. Double-click  OPEN THE DEMO.html
      It opens in your browser (Chrome, Edge or Safari). That is all.
 
+  There are two looks of the same demo. They work the same way:
+    OPEN THE DEMO.html                  the first look (dark green)
+    OPEN THE DEMO - second look.html    the second look (lighter, with more movement)
+
   Keep all the files together in the folder. The demo needs them.
 
   If the phone on the screen stays blank, use the other way to open it:
     Windows:  double-click  START.bat      (Windows may ask: "More info", then "Run anyway")
     Mac:      double-click  start.command  (right-click, Open, then Open)
   and keep the small window that appears open while you present.
+  (That way opens the first look. For the second one, add  show2.html  after the address.)
 
 HOW TO PRESENT
 
@@ -30,6 +35,9 @@ HOW TO PRESENT
 
   Answers, scores and progress are real while you are in the live demo.
   Going back to the video starts the app again as a new student.
+
+  Every quiz in the app has 12 questions: 10 count toward the score, and 2 are earlier
+  questions that come back at random, marked "Extra practice". Those two do not count.
 
 LIVE QUIZ (this part needs internet on this computer)
 
@@ -47,8 +55,3 @@ LIVE QUIZ (this part needs internet on this computer)
 
   The emails are kept in this browser on this computer. Download them before you
   clear the browser or change computers.
-
-OTHER PAGES (type them after the address in the browser)
-
-  /video.html    the video only
-  /live.html     the live demo only
