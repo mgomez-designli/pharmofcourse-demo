@@ -96,8 +96,8 @@ h = h.slice(0, start) + `/* ---------- live mode: the presenter takes the phone 
 const LIVE_COPY = {
   home:        ["Pick a module. Today’s session is ready.", "No study plan to build. Home always points to your next step."],
   session:     ["Study it in about 20 minutes.", "A snapshot of the essentials, references, and a place for your own notes."],
-  'quiz-prep': ["Then, the daily quiz.", "Ten questions on what you just studied. At your own pace, or against the clock."],
-  quiz:        ["What’s your answer?", "One question at a time. Each answer locks when you submit."],
+  'quiz-prep': ["Then, the daily quiz.", "Ten questions on what you just studied, plus two earlier ones that come back as extra practice."],
+  quiz:        ["What’s your answer?", "Each answer locks when you submit. Two earlier questions come back as extra practice."],
   result:      ["Pass with 80% and the next day opens.", "Open any question to review your answers."],
   curriculum:  ["The whole path, already in order.", "Courses, weeks and sessions are sequenced for you."],
   progress:    ["Always know where you stand.", "Progress by module, and every quiz attempt in one place."],
@@ -113,7 +113,7 @@ function liveCaption(){
   if (title + sub === shown) return;
   shown = title + sub;
   $('copy').classList.add('is-out');
-  setTimeout(() => { if (mode !== 'live') return; $('step').textContent = 'Live demo'; $('title').textContent = title; $('sub').textContent = sub; $('copy').classList.remove('is-out'); }, 240);
+  setTimeout(() => { if (mode !== 'live') return; caption('Live demo', title, sub); $('copy').classList.remove('is-out'); }, 240);
 }
 
 // Stop the video where it is and hand over the screen that is showing.

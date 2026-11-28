@@ -22,7 +22,8 @@ const puppeteer = require('puppeteer-core');
   await click('#home-today a.button'); await log('open session');
   await click('#quiz-bar-go'); await log('take quiz');
   await click('button[type=submit]'); await log('start quiz');
-  for (let q = 1; q <= 10; q++) {
+  for (let q = 1; q <= 12; q++) {
+    const note = await app().$('#extra-note'); console.log(('q' + q).padEnd(4), (await app().$eval('#quiz-count', e => e.textContent)).padEnd(18), note ? 'EXTRA  ' : '       ', (await app().$eval('#quiz-question', e => e.textContent)).slice(0, 60));
     await click(`#quiz-options label:nth-of-type(${(q % 4) + 1})`);
     if (q === 1) await page.screenshot({ path: 'shots/live-q1.png' });
     await click('#quiz-submit');

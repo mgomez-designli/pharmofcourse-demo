@@ -133,59 +133,78 @@ const SCENES = [
   /* --- pick a module --- */
   { title: "Pick your module.",
     sub: "Start with Foundational knowledge or Top drugs.",
+    v2: { a: "Pick your module.", b: "We planned the rest.", side: 'right', tone: 'cream' },
     page: 'home.html?course=drugs', enter: 'fade',
     actions: [['wait',2000],['click','#home-course a[href*="course=foundations"]'],['wait',1900]] },
 
   { title: "Today’s session is ready.",
     sub: "No study plan to build. Home always points to your next step.",
+    v2: { a: "Today’s session", b: "is ready.", side: 'right', tone: 'cream', badge: 'Day 1' },
     actions: [['wait',500],['scroll',300,1500],['wait',1300],['tap','#home-today a.button']] },
 
   { title: "Study it in about 20 minutes.",
     sub: "A snapshot of the essentials, references, and a place for your own notes.",
+    v2: { a: "Study it in", b: "about 20 minutes.", side: 'left', tone: 'cream', badge: 'Day 1' },
     page: 'session.html?course=foundations&day=1', enter: 'push',
     actions: [['wait',1100],['scroll',560,2200],['wait',900],['tap','#quiz-bar-go']] },
 
   /* --- the quiz: the heart of the video --- */
   { title: "Then, the daily quiz.",
     sub: "Ten questions on what you just studied. At your own pace, or against the clock.",
+    v2: { a: "Then,", b: "the daily quiz.", side: 'left', tone: 'dark', badge: 'Daily quiz' },
     page: 'quiz-prep.html?course=foundations&day=1', enter: 'push',
     actions: [['wait',1900],['scroll',240,1500],['wait',1700],['click','button[type=submit]'],['wait',1100]] },
 
   { title: "One question at a time.",
     sub: "Read it, choose your answer, submit.",
+    v2: { a: "One question", b: "at a time.", side: 'right', tone: 'dark', badge: 'Daily quiz' },
     actions: [['wait',2600],['click','#quiz-options label:nth-of-type(2)'],['wait',1500],['click','#quiz-submit'],['wait',1300]] },
 
   { title: "Each answer locks when you submit.",
     sub: "Your progress saves as you go. Leave any time and pick up where you left off.",
+    v2: { a: "Each answer locks", b: "when you submit.", side: 'right', tone: 'dark', badge: 'Daily quiz' },
     actions: [['wait',2000],['click','#quiz-options label:nth-of-type(3)'],['wait',1300],['click','#quiz-submit'],
-              ['wait',2200],['click','#quiz-options label:nth-of-type(1)'],['wait',1300],['click','#quiz-submit'],['wait',1500]] },
+              ['wait',2200],['click','#quiz-options label:nth-of-type(1)'],['wait',1300],['click','#quiz-submit'],['wait',900]] },
 
-  { title: "Ten questions and you’re done.",
-    sub: "Finish the quiz to see your score right away.",
+  /* The fourth question on screen is an extra one: the app brings back a question already answered (see app-agent.js). */
+  { title: "Two extra questions come back.",
+    sub: "Each quiz repeats two earlier questions at random, so it sticks. They don’t count toward your score.",
+    v2: { a: "Two extra questions", b: "come back.", side: 'left', tone: 'cream', badge: 'Extra practice' },
+    actions: [['wait',3200],['click','#quiz-options label:nth-of-type(2)'],['wait',1400],['click','#quiz-submit'],['wait',1500]] },
+
+  { title: "Finish and see your score.",
+    sub: "Ten questions count. The two extra ones are practice.",
+    v2: { a: "Finish.", b: "See your score.", side: 'left', tone: 'cream', badge: 'Daily quiz' },
     page: 'quiz.html?day=1&q=10', enter: 'fade',
-    actions: [['wait',2000],['click','#quiz-options label:nth-of-type(3)'],['wait',1400],['tap','#quiz-submit']] },
+    actions: [['wait',1800],['click','#quiz-options label:nth-of-type(3)'],['wait',1400],['tap','#quiz-submit']] },
 
   { title: "Pass with 80% and the next day opens.",
     sub: "Didn’t pass? Review and try again. A retake never undoes a pass.",
+    v2: { a: "Pass with 80%.", b: "Unlock the next day.", side: 'right', tone: 'dark', badge: 'Passed' },
     page: 'result.html?outcome=pass', enter: 'push',
     actions: [['wait',3000],['scroll',470,2000],['wait',2000]] },
 
   { title: "Every answer, explained.",
     sub: "Open any question to see the correct answer and why.",
+    v2: { a: "Every answer,", b: "explained.", side: 'right', tone: 'cream' },
     actions: [['wait',400],['click','#review-list details[data-right="true"] summary'],['wait',500],['scrollBy',470,1500],['wait',4200]] },
 
   /* --- the big picture --- */
   { title: "The whole path, already in order.",
     sub: "Courses, weeks and sessions are sequenced for you. Just follow along.",
+    v2: { a: "The whole path,", b: "already in order.", side: 'left', tone: 'dark' },
     page: 'curriculum.html?demo=progress', enter: 'fade',
     actions: [['wait',1400],['scroll',270,2200],['wait',600],['scroll',500,2000],['wait',900]] },
 
   { title: "Always know where you stand.",
     sub: "Progress by module, and every quiz attempt in one place.",
+    v2: { a: "Always know", b: "where you stand.", side: 'right', tone: 'cream' },
     page: 'progress.html?demo=progress', enter: 'fade',
     actions: [['wait',1500],['scroll',520,2400],['wait',1500]] },
 ];
-const INTRO_MS = 6500, OUTRO_MS = 3200, LOOP = true;
+const INTRO_MS = 5000, OUTRO_MS = 3200, LOOP = true;
+const SPEED = 1.3;          // the storyboard's waits and scrolls run this much faster than written
+const EXTRA_AT = [3, 8];    // in the video the two extra questions always come 4th and 11th (random in the live demo)
 
 /* ---------- plumbing ---------- */
 const $ = id => document.getElementById(id);
@@ -229,6 +248,7 @@ addEventListener('message', e => {
   const m = e.data; if (!m || m.poc !== 1) return;
   const frame = frames.find(f => f.contentWindow === e.source); if (!frame) return;
   if (m.info) frame._info = m.info;
+  if (m.ev === 'ready' && m.info && m.info.page === 'quiz' && !document.body.classList.contains('live')) tell(frame, { cmd: 'extraAt', pos: EXTRA_AT });
   if (m.ev === 'reply'){ const res = asks.get(m.n); if (res){ asks.delete(m.n); res(m); } return; }
   if (m.ev === 'pagehide') frame.style.opacity = '0';          // soft blink between app pages
   appEvent(frame, m);
@@ -270,16 +290,18 @@ async function tap(frame, selector, id, press){
   await wait(470, id);
 }
 
+// What the caption shows. `scene` is the storyboard entry, or nothing when the presenter is driving.
+function caption(step, title, sub, scene){
+  $('step').textContent = step; $('title').textContent = title; $('sub').textContent = sub;
+}
 function setCopy(i){
   const s = SCENES[i];
-  $('step').textContent = `Step ${String(i + 1).padStart(2,'0')} / ${String(SCENES.length).padStart(2,'0')}`;
-  $('title').textContent = s.title;
-  $('sub').textContent = s.sub;
+  caption(`Step ${String(i + 1).padStart(2,'0')} / ${String(SCENES.length).padStart(2,'0')}`, s.title, s.sub, s);
 }
 function rail(i, frac){
   [...$('rail').children].forEach((seg, n) => { seg.firstChild.style.width = (n < i ? 100 : n === i ? frac * 100 : 0) + '%'; });
 }
-const sceneMs = s => s.actions.reduce((a, x) => a + (x[0] === 'wait' ? x[1] : x[0].startsWith('scroll') ? x[2] : 800), 0);
+const sceneMs = s => s.actions.reduce((a, x) => a + (x[0] === 'wait' ? x[1] / SPEED : x[0].startsWith('scroll') ? x[2] / SPEED : 800), 0);
 
 async function play(startAt = 0){
   while (startAt > 0 && !SCENES[startAt].page) startAt--;   // a jump lands on the screen that step belongs to
@@ -313,9 +335,9 @@ async function play(startAt = 0){
       (async () => { const t0 = elapsed; while (id === runId && done < 1){ done = Math.min(1, (elapsed - t0) / total); rail(i, done); await wait(0, id); } })().catch(() => {});
 
       for (const [kind, a, b] of s.actions){
-        if (kind === 'wait') await wait(a, id);
-        else if (kind === 'scroll') await scrollTo(cur, a, b, id);
-        else if (kind === 'scrollBy') await scrollTo(cur, a, b, id, true);
+        if (kind === 'wait') await wait(a / SPEED, id);
+        else if (kind === 'scroll') await scrollTo(cur, a, b / SPEED, id);
+        else if (kind === 'scrollBy') await scrollTo(cur, a, b / SPEED, id, true);
         else await tap(cur, a, id, kind === 'click');
       }
       done = 1; rail(i, 1);
