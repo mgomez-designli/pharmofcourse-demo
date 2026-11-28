@@ -33,6 +33,19 @@ HOW TO PRESENT
   Answers, scores and progress are real while you are in the live demo.
   Going back to the video starts the app again as a new student.
 
+LIVE QUIZ (this part needs internet on this computer)
+
+  The video ends on a card with a code. People scan it with their phone, enter their
+  name and email, and wait.
+
+  Q                     Opens the quiz on the big screen. Players appear as they join.
+  Space                 Start, show the answer, next question, show the winner.
+  "Download emails"     Saves the list of everyone who joined as a spreadsheet file.
+  "Back to video"       Returns to the video.
+
+  The emails are kept in this browser on this computer. Download them before you
+  clear the browser or change computers.
+
 OTHER PAGES (type them after the address in the browser)
 
   /video.html    the video only

@@ -21,6 +21,9 @@ fs.copyFileSync(path.join(root, 'index.html'), path.join(dist, 'video.html'));
 fs.copyFileSync(path.join(root, 'live.html'), path.join(dist, 'live.html'));
 fs.copyFileSync(path.join(root, 'show.html'), path.join(dist, 'show.html'));
 fs.copyFileSync(path.join(root, home), path.join(dist, 'index.html'));
+// The live quiz: big screen, phones, and the two small libraries they use (the quiz itself needs internet).
+for (const f of ['quiz.html', 'play.html', 'quiz-common.js']) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+fs.cpSync(path.join(root, 'vendor'), path.join(dist, 'vendor'), { recursive: true });
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');           // GitHub Pages: serve the files exactly as they are
 
 // Fonts travel with the folder, so nothing is fetched from the internet. The app's own stylesheet imports

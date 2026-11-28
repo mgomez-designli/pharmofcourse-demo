@@ -31,11 +31,23 @@ body.bare .tools{display:none}
 body.live .tap.is-on{animation:tap-live .55s ease-out forwards}
 @keyframes tap-live{0%{opacity:1;transform:scale(.7)}60%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.3)}}
 
+/* End card: the code to join the live quiz */
+#outro img{width:190px;border-radius:40px;padding:18px 20px}
+#outro h1{margin-top:36px;font-size:96px}
+.join{margin-top:54px;display:flex;align-items:center;gap:40px;text-align:left;padding:26px 44px 26px 26px;border-radius:40px;background:var(--paper);color:var(--forest)}
+.join .qr{width:300px;height:300px;flex:none}
+.join b{display:block;font-size:54px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.join span{display:block;margin-top:14px;font-size:32px;font-weight:500;color:#3f4843;max-width:520px;line-height:1.25}
+
 /* Open and close cards */`);
+
+rep('<p>NAPLEX review, one clear next step every day.</p></div>', `<p>NAPLEX review, one clear next step every day.</p>
+    <div class="join"><div class="qr" id="outro-qr"></div><div><b>Live quiz next.</b><span>Scan to join. Three questions, one winner.</span></div></div></div>`);
+rep('OUTRO_MS = 3200', 'OUTRO_MS = 14000');
 
 /* ---- markup ---- */
 rep('<div class="rail" id="rail"></div>', `<div class="rail" id="rail"></div>
-  <div class="hint">Click the phone to take over · <b>V</b> returns to the video</div>
+  <div class="hint">Click the phone to take over · <b>V</b> returns to the video · <b>Q</b> opens the live quiz</div>
   <div class="tools" id="tools">
     <button type="button" class="primary" id="resume">▶ Back to video</button>
     <span class="sep"></span>
@@ -46,9 +58,12 @@ rep('<div class="rail" id="rail"></div>', `<div class="rail" id="rail"></div>
     <button type="button" data-go="progress.html">Progress</button>
     <span class="sep"></span>
     <button type="button" id="startover">Start over</button>
+    <button type="button" id="openquiz">Live quiz</button>
   </div>`);
 rep('<div class="tap" id="tap"></div>', '<div class="tap" id="tap"></div>\n    <div class="takeover" id="takeover" title="Click to take over"></div>');
-h = h.replace(/<div id="bar">[\s\S]*?<\/div>\n\n<script>/, '<script>');
+h = h.replace(/<div id="bar">[\s\S]*?<\/div>\n\n<script>/, `<script src="vendor/qrcode.js"></script>
+<script src="quiz-common.js"></script>
+<script>`);
 
 /* ---- script ---- */
 rep("let front = 0, runId = 0, paused = false, elapsed = 0, lastTick = performance.now();",
@@ -118,7 +133,7 @@ function takeover(){
 }
 function resume(){ if (mode === 'live') play(sceneNow); }          // the video picks up at the step it was on
 const go = page => { frames[front].src = APP + page; active(); };
-function startOver(){ try { localStorage.clear(); } catch (e) {} go('home.html'); }
+function startOver(){ try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {} go('home.html'); }
 function full(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
 
 // Optional: show.html?idle=60 goes back to the video after 60 s with nobody touching it (for an unattended screen).
@@ -136,12 +151,15 @@ function keys(e){
   else if (k === 'h') document.body.classList.toggle('bare');
   else if (k === 'v') mode === 'live' ? resume() : takeover();        // V switches between video and live
   else if (k === 'r') mode === 'live' ? startOver() : play(0);
+  else if (k === 'q') location.href = 'quiz.html';
   else if (e.code === 'Space' && mode === 'video'){ e.preventDefault(); toggle(); }
 }
 document.addEventListener('keydown', keys);
 $('takeover').addEventListener('click', takeover);
 $('resume').onclick = resume;
 $('startover').onclick = startOver;
+$('openquiz').onclick = () => { location.href = 'quiz.html'; };
+quizDrawQR($('outro-qr'), quizJoinUrl());
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 if (new URLSearchParams(location.search).has('bare')) document.body.classList.add('bare');
 (function clock(now){
