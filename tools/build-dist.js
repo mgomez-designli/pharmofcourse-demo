@@ -22,7 +22,7 @@ fs.copyFileSync(path.join(root, 'live.html'), path.join(dist, 'live.html'));
 fs.copyFileSync(path.join(root, 'show.html'), path.join(dist, 'show.html'));
 fs.copyFileSync(path.join(root, home), path.join(dist, 'index.html'));
 // The live quiz: big screen, phones, and the two small libraries they use (the quiz itself needs internet).
-for (const f of ['quiz.html', 'play.html', 'quiz-common.js']) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+for (const f of ['quiz.html', 'play.html', 'quiz-common.js', 'show-live.html', 'show-solo.html']) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 fs.cpSync(path.join(root, 'vendor'), path.join(dist, 'vendor'), { recursive: true });
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');           // GitHub Pages: serve the files exactly as they are
 
@@ -36,6 +36,21 @@ const at = css.indexOf(marker);
 if (at < 0) throw new Error('The Google Fonts import in the app stylesheet was not found; the offline copy would need internet.');
 const end = css.indexOf(';', at) + 1;
 fs.writeFileSync(baseCss, css.slice(0, at) + "@import url('../../fonts/fonts.css');" + css.slice(end));
+
+// Browsers keep a copy of each page for a while, and a page from one build next to a script from another breaks.
+// Every build gets a stamp: scripts are requested with it, and each page checks the stamp once when it opens and
+// reloads itself if the site has a newer build.
+const stamp = Date.now().toString(36);
+fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ v: stamp }));
+const fresh = `<script>(function(){var v='${stamp}';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+  if(!j.v||j.v===v)return;try{if(sessionStorage.getItem('poc-build')===j.v)return;sessionStorage.setItem('poc-build',j.v)}catch(e){}
+  var u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.href)}).catch(function(){})})();</script>`;
+for (const f of fs.readdirSync(dist).filter(f => f.endsWith('.html'))) {
+  let t = fs.readFileSync(path.join(dist, f), 'utf8');
+  for (const src of ['quiz-common.js', 'vendor/peerjs.min.js', 'vendor/qrcode.js']) t = t.split('src="' + src + '"').join('src="' + src + '?v=' + stamp + '"');
+  if (!t.includes('<head>')) throw new Error('No <head> in ' + f);
+  fs.writeFileSync(path.join(dist, f), t.replace('<head>', '<head>\n' + fresh));
+}
 
 // Offline launchers: nothing to install. Windows uses its built-in PowerShell, Mac its built-in Ruby or Python.
 fs.copyFileSync(path.join(root, 'offline', 'serve.ps1'), path.join(dist, 'serve.ps1'));

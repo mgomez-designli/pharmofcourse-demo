@@ -166,13 +166,15 @@ function endCard(live){
   $('join-title').textContent = live ? 'Live quiz next.' : 'Try three NAPLEX questions.';
   $('join-sub').textContent = live ? 'Scan to join. Three questions, one winner.' : 'Scan to play on your phone. It takes one minute.';
 }
+const QUIZ_MODE = 'auto';   // 'live' or 'solo' pins the end card (show-live.html and show-solo.html); 'auto' follows the internet
 function checkInternet(){
+  if (QUIZ_MODE !== 'auto') return endCard(QUIZ_MODE === 'live');
   if (new URLSearchParams(location.search).has('solo') || !navigator.onLine) return endCard(false);
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 5000);
   fetch(QUIZ_PUBLIC + 'quiz-common.js?' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: stop.signal })
     .then(() => endCard(true), () => endCard(false)).finally(() => clearTimeout(t));
 }
-endCard(navigator.onLine && !new URLSearchParams(location.search).has('solo')); checkInternet();
+checkInternet();
 addEventListener('online', checkInternet); addEventListener('offline', checkInternet); setInterval(checkInternet, 60000);
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 if (new URLSearchParams(location.search).has('bare')) document.body.classList.add('bare');
@@ -187,4 +189,9 @@ if (new URLSearchParams(location.search).has('bare')) document.body.classList.ad
 rep("let sceneNow = 0;", "let idleTimer = 0;\nlet sceneNow = 0;");
 
 fs.writeFileSync(path.join(root, 'show.html'), h);
+// The same page with the end card pinned: one address always ends on the live quiz, the other on the play-alone quiz.
+for (const mode of ['live', 'solo']) {
+  if (!h.includes("const QUIZ_MODE = 'auto';")) throw new Error('QUIZ_MODE marker missing');
+  fs.writeFileSync(path.join(root, 'show-' + mode + '.html'), h.replace("const QUIZ_MODE = 'auto';", "const QUIZ_MODE = '" + mode + "';"));
+}
 console.log('show.html written (' + h.length + ' bytes)');
