@@ -112,40 +112,32 @@ const COPY = {
 };
 let shown = null;
 function caption(){
-  const d = app.contentDocument; if (!d || !d.body) return;
-  const key = COPY[d.body.dataset.page] ? d.body.dataset.page : '_';
+  const at = app._info; if (!at) return;
+  const key = COPY[at.page] ? at.page : '_';
   let [title, sub] = COPY[key];
-  if (key === 'quiz'){ const n = d.getElementById('quiz-count'); if (n && n.textContent.trim()) title = n.textContent.replace(/\s*\/\s*/, ' of ').trim() + '. What’s your answer?'; }
+  if (key === 'quiz' && at.count.trim()) title = at.count.replace(/\s*\/\s*/, ' of ').trim() + '. What’s your answer?';
   if (title + sub === shown) return;
   shown = title + sub;
   $('copy').classList.add('is-out');
   setTimeout(() => { $('title').textContent = title; $('sub').textContent = sub; $('copy').classList.remove('is-out'); }, 240);
 }
 
-app.addEventListener('load', () => {
-  const d = app.contentDocument; if (!d || !d.head) return;
-  // Same insets the prototype's own phone preview gives the app; no scrollbars.
-  d.documentElement.style.setProperty('--device-top', '44px');
-  d.documentElement.style.setProperty('--device-bottom', '28px');
-  const st = d.createElement('style');
-  st.textContent = 'html{scrollbar-width:none}::-webkit-scrollbar{display:none}';
-  d.head.appendChild(st);
-  app.contentWindow.addEventListener('pagehide', () => { app.style.opacity = '0'; });
-  app.style.opacity = '';
-  // Show where the presenter clicks.
-  d.addEventListener('pointerdown', e => {
-    const dot = $('tap'); dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px';
+// The app screen reports what happens inside it (see app-agent.js); this also works opened straight from disk.
+app.addEventListener('load', () => { app.style.opacity = ''; });
+addEventListener('message', e => {
+  const m = e.data; if (!m || m.poc !== 1 || e.source !== app.contentWindow) return;
+  if (m.info) app._info = m.info;
+  if (m.ev === 'pagehide') app.style.opacity = '0';
+  else if (m.ev === 'pointer'){      // show where the presenter clicks
+    const dot = $('tap'); dot.style.left = m.x + 'px'; dot.style.top = m.y + 'px';
     dot.classList.remove('is-on'); void dot.offsetWidth; dot.classList.add('is-on');
-  }, true);
-  // The quiz redraws in place (question 1, 2, 3…), so keep the caption in step with it.
-  new MutationObserver(caption).observe(d.body, { childList: true, subtree: true, characterData: true });
-  // Keyboard shortcuts also work while the mouse is inside the phone (but never while typing a note).
-  d.addEventListener('keydown', keys);
-  caption();
+  }
+  else if (m.ev === 'key') keys({ key: m.key, target: document.body });
+  else if (m.ev === 'ready' || m.ev === 'change') caption();   // the quiz redraws in place, keep the caption in step
 });
 
 const go = page => { app.src = APP + page; };
-function restart(){ try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {} go('home.html'); }   // this demo's own origin only
+function restart(){ try { app.contentWindow.postMessage({ poc: 1, cmd: 'reset' }, '*'); } catch (e) {} try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {} go('home.html'); }   // this demo's own origin only
 function full(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
 const typing = t => t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !['radio', 'checkbox', 'button', 'submit'].includes(t.type));  // only real text entry blocks the shortcuts
 function keys(e){

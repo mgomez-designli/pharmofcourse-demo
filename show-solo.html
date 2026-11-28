@@ -260,30 +260,34 @@ function wait(ms, id){
 }
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
 
-// Every time a screen loads in the phone (including when the app itself navigates after a real tap):
-// give it the same insets the prototype's own phone preview does, and hide scrollbars.
-function prep(frame){
-  const d = frame.contentDocument; if (!d || !d.head) return;
-  d.documentElement.style.setProperty('--device-top', '44px');
-  d.documentElement.style.setProperty('--device-bottom', '28px');
-  const st = d.createElement('style');
-  st.textContent = 'html{scrollbar-width:none;scroll-behavior:auto!important}::-webkit-scrollbar{display:none}';
-  d.head.appendChild(st);
-  frame.contentWindow.addEventListener('pagehide', () => { frame.style.opacity = '0'; });  // soft blink between app pages
-  frame.style.opacity = '';
-  // Live mode: mark each click so the room can follow the mouse, keep the caption in step with the screen
-  // (the quiz redraws in place), and let the keyboard shortcuts work while the mouse is inside the phone.
-  d.addEventListener('pointerdown', e => {
-    if (mode !== 'live') return; active();
-    const dot = $('tap'); dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px';
-    dot.classList.remove('is-on'); void dot.offsetWidth; dot.classList.add('is-on');
-  }, true);
-  d.addEventListener('wheel', active, { passive: true });
-  d.addEventListener('keydown', keys);
-  new MutationObserver(() => { if (mode === 'live' && frame === frames[front]) liveCaption(); }).observe(d.body, { childList: true, subtree: true, characterData: true });
-  if (mode === 'live' && frame === frames[front]) liveCaption();
+// The app screens are separate pages. A small helper inside each one (app-agent.js) does what this page asks and
+// reports back with messages, so the demo also works when the folder is opened straight from disk.
+let askId = 0; const asks = new Map();
+function tell(frame, m){ try { frame.contentWindow.postMessage(Object.assign({ poc: 1 }, m), '*'); } catch (e) {} }
+function ask(frame, m){
+  return new Promise(res => { const n = ++askId; asks.set(n, res); tell(frame, Object.assign({ n }, m)); setTimeout(() => { if (asks.delete(n)) res(null); }, 1500); });
 }
-frames.forEach(f => f.addEventListener('load', () => prep(f)));
+// Live mode: mark each click so the room can follow the mouse, keep the caption in step with the screen
+// (the quiz redraws in place), and let the keyboard shortcuts work while the mouse is inside the phone.
+function appEvent(frame, m){
+  if (m.ev === 'pointer'){
+    if (mode !== 'live') return; active();
+    const dot = $('tap'); dot.style.left = m.x + 'px'; dot.style.top = m.y + 'px';
+    dot.classList.remove('is-on'); void dot.offsetWidth; dot.classList.add('is-on');
+  }
+  else if (m.ev === 'wheel') active();
+  else if (m.ev === 'key') keys({ key: m.key, code: m.code, target: document.body, preventDefault(){} });
+  else if ((m.ev === 'ready' || m.ev === 'change') && mode === 'live' && frame === frames[front]) liveCaption();
+}
+addEventListener('message', e => {
+  const m = e.data; if (!m || m.poc !== 1) return;
+  const frame = frames.find(f => f.contentWindow === e.source); if (!frame) return;
+  if (m.info) frame._info = m.info;
+  if (m.ev === 'reply'){ const res = asks.get(m.n); if (res){ asks.delete(m.n); res(m); } return; }
+  if (m.ev === 'pagehide') frame.style.opacity = '0';          // soft blink between app pages
+  appEvent(frame, m);
+});
+frames.forEach(f => f.addEventListener('load', () => { f.style.opacity = ''; }));
 
 function load(frame, page){
   return new Promise(res => {
@@ -292,32 +296,31 @@ function load(frame, page){
     frame.src = APP + page;
   });
 }
-async function scrollTo(frame, y, ms, id){
-  const el = frame.contentDocument.scrollingElement;
-  const from = el.scrollTop, to = Math.max(0, Math.min(y, el.scrollHeight - el.clientHeight));
+async function scrollTo(frame, y, ms, id, relative){
+  const m = await ask(frame, { cmd: 'metrics' }); if (!m) return;
+  const from = m.top, to = Math.max(0, Math.min(relative ? from + y : y, m.max));
   const t0 = elapsed; let t = 0;                    // `elapsed` stops while paused
   while (t < ms){
     await wait(0, id);
     t = elapsed - t0;
-    el.scrollTop = from + (to - from) * ease(Math.min(1, t / ms));
+    tell(frame, { cmd: 'scroll', y: from + (to - from) * ease(Math.min(1, t / ms)) });
   }
 }
 async function tap(frame, selector, id, press){
-  const d = frame.contentDocument;
-  const el = [...d.querySelectorAll(selector)].find(e => e.getClientRects().length);
-  if (!el) { console.warn('No element for', selector); return; }
-  let r = el.getBoundingClientRect();
-  if (r.top < 110 || r.bottom > 740){ // bring it into view first
-    await scrollTo(frame, d.scrollingElement.scrollTop + r.top - 330, 1100, id);
+  let r = await ask(frame, { cmd: 'rect', sel: selector });
+  if (!r || !r.rect) { console.warn('No element for', selector); return; }
+  if (r.rect.top < 110 || r.rect.bottom > 740){ // bring it into view first
+    await scrollTo(frame, r.top + r.rect.top - 330, 1100, id);
     await wait(350, id);
-    r = el.getBoundingClientRect();
+    r = await ask(frame, { cmd: 'rect', sel: selector });
+    if (!r || !r.rect) return;
   }
   const dot = $('tap');
-  dot.style.left = (r.left + Math.min(r.width / 2, 150)) + 'px';
-  dot.style.top = (r.top + r.height / 2) + 'px';
+  dot.style.left = (r.rect.left + Math.min(r.rect.width / 2, 150)) + 'px';
+  dot.style.top = (r.rect.top + r.rect.height / 2) + 'px';
   dot.classList.remove('is-on'); void dot.offsetWidth; dot.classList.add('is-on');
   await wait(330, id);
-  if (press) el.click();
+  if (press) tell(frame, { cmd: 'click', sel: selector });
   await wait(470, id);
 }
 
@@ -337,6 +340,7 @@ async function play(startAt = 0){
   const id = ++runId;
   mode = 'video'; document.body.classList.remove('live'); visible = front; clearTimeout(idleTimer);
   try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {}   // every run starts as a new student; the live quiz keeps its own data
+  frames.forEach(f => tell(f, { cmd: 'reset' }));
   elapsed = 0;
   $('outro').classList.remove('is-on');
   frames.forEach(f => { f.className = ''; f.style.zIndex = ''; }); frames[1 - front].className = 'is-right';
@@ -366,7 +370,7 @@ async function play(startAt = 0){
       for (const [kind, a, b] of s.actions){
         if (kind === 'wait') await wait(a, id);
         else if (kind === 'scroll') await scrollTo(cur, a, b, id);
-        else if (kind === 'scrollBy') await scrollTo(cur, cur.contentDocument.scrollingElement.scrollTop + a, b, id);
+        else if (kind === 'scrollBy') await scrollTo(cur, a, b, id, true);
         else await tap(cur, a, id, kind === 'click');
       }
       done = 1; rail(i, 1);
@@ -408,10 +412,10 @@ const LIVE_COPY = {
 };
 let shown = null;
 function liveCaption(){
-  const d = frames[front].contentDocument; if (!d || !d.body) return;
-  const key = LIVE_COPY[d.body.dataset.page] ? d.body.dataset.page : '_';
+  const at = frames[front]._info; if (!at) return;
+  const key = LIVE_COPY[at.page] ? at.page : '_';
   let [title, sub] = LIVE_COPY[key];
-  if (key === 'quiz'){ const n = d.getElementById('quiz-count'); if (n && n.textContent.trim()) title = n.textContent.replace(' / ', ' of ').replace('/', ' of ').replace(/ +/g, ' ').trim() + '. What’s your answer?'; }
+  if (key === 'quiz' && at.count.trim()) title = at.count.replace(' / ', ' of ').replace('/', ' of ').replace(/ +/g, ' ').trim() + '. What’s your answer?';
   if (title + sub === shown) return;
   shown = title + sub;
   $('copy').classList.add('is-out');
@@ -429,12 +433,12 @@ function takeover(){
   $('intro').classList.remove('is-on'); $('outro').classList.remove('is-on'); $('tap').classList.remove('is-on');
   document.body.classList.add('live');
   // The video shows question 10 as a still preview, which cannot be submitted. Swap it for the real quiz.
-  try { const l = f.contentWindow.location; if (l.pathname.endsWith('quiz.html') && new URLSearchParams(l.search).has('q')) f.src = APP + 'quiz.html?course=foundations&day=1'; } catch (e) {}
+  if (f._info && /^quiz\.html\?.*\bq=/.test(f._info.path)) f.src = APP + 'quiz.html?course=foundations&day=1';
   shown = null; liveCaption(); active();
 }
 function resume(){ if (mode === 'live') play(sceneNow); }          // the video picks up at the step it was on
 const go = page => { frames[front].src = APP + page; active(); };
-function startOver(){ try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {} go('home.html'); }
+function startOver(){ frames.forEach(f => tell(f, { cmd: 'reset' })); try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {} go('home.html'); }
 function full(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
 
 // Optional: show.html?idle=60 goes back to the video after 60 s with nobody touching it (for an unattended screen).

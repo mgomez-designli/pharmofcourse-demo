@@ -28,6 +28,12 @@ http.createServer((req, res) => {
   fs.stat(file, (err, stat) => {
     if (err || !stat.isFile()) { res.writeHead(404); return res.end('Not found'); }
     const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    // App screens get the demo's helper added as they are served (the prototype's own files stay untouched).
+    if (root === APP && file.endsWith('.html')) {
+      const html = fs.readFileSync(file, 'utf8').replace(/<head[^>]*>/, m => m + '<script src="/app-agent.js"></script>');
+      res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+      return res.end(html);
+    }
     const range = req.headers.range && /bytes=(\d*)-(\d*)/.exec(req.headers.range);
     if (range) { // video seeking
       const start = range[1] ? Number(range[1]) : 0;

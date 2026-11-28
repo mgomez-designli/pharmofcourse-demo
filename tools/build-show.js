@@ -72,19 +72,18 @@ let mode = 'video';      // 'video' = the storyboard plays by itself · 'live' =
 let visible = 0;         // which of the two frames is on screen right now
 let sceneNow = 0;        // the caption the video is on (where "Back to video" picks up)`);
 
-rep("  frame.style.opacity = '';\n}",
-`  frame.style.opacity = '';
-  // Live mode: mark each click so the room can follow the mouse, keep the caption in step with the screen
-  // (the quiz redraws in place), and let the keyboard shortcuts work while the mouse is inside the phone.
-  d.addEventListener('pointerdown', e => {
+rep("function appEvent(frame, m){}",
+`// Live mode: mark each click so the room can follow the mouse, keep the caption in step with the screen
+// (the quiz redraws in place), and let the keyboard shortcuts work while the mouse is inside the phone.
+function appEvent(frame, m){
+  if (m.ev === 'pointer'){
     if (mode !== 'live') return; active();
-    const dot = $('tap'); dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px';
+    const dot = $('tap'); dot.style.left = m.x + 'px'; dot.style.top = m.y + 'px';
     dot.classList.remove('is-on'); void dot.offsetWidth; dot.classList.add('is-on');
-  }, true);
-  d.addEventListener('wheel', active, { passive: true });
-  d.addEventListener('keydown', keys);
-  new MutationObserver(() => { if (mode === 'live' && frame === frames[front]) liveCaption(); }).observe(d.body, { childList: true, subtree: true, characterData: true });
-  if (mode === 'live' && frame === frames[front]) liveCaption();
+  }
+  else if (m.ev === 'wheel') active();
+  else if (m.ev === 'key') keys({ key: m.key, code: m.code, target: document.body, preventDefault(){} });
+  else if ((m.ev === 'ready' || m.ev === 'change') && mode === 'live' && frame === frames[front]) liveCaption();
 }`);
 
 rep("  const id = ++runId;\n", "  const id = ++runId;\n  mode = 'video'; document.body.classList.remove('live'); visible = front; clearTimeout(idleTimer);\n");
@@ -107,10 +106,10 @@ const LIVE_COPY = {
 };
 let shown = null;
 function liveCaption(){
-  const d = frames[front].contentDocument; if (!d || !d.body) return;
-  const key = LIVE_COPY[d.body.dataset.page] ? d.body.dataset.page : '_';
+  const at = frames[front]._info; if (!at) return;
+  const key = LIVE_COPY[at.page] ? at.page : '_';
   let [title, sub] = LIVE_COPY[key];
-  if (key === 'quiz'){ const n = d.getElementById('quiz-count'); if (n && n.textContent.trim()) title = n.textContent.replace(' / ', ' of ').replace('/', ' of ').replace(/ +/g, ' ').trim() + '. What’s your answer?'; }
+  if (key === 'quiz' && at.count.trim()) title = at.count.replace(' / ', ' of ').replace('/', ' of ').replace(/ +/g, ' ').trim() + '. What’s your answer?';
   if (title + sub === shown) return;
   shown = title + sub;
   $('copy').classList.add('is-out');
@@ -128,12 +127,12 @@ function takeover(){
   $('intro').classList.remove('is-on'); $('outro').classList.remove('is-on'); $('tap').classList.remove('is-on');
   document.body.classList.add('live');
   // The video shows question 10 as a still preview, which cannot be submitted. Swap it for the real quiz.
-  try { const l = f.contentWindow.location; if (l.pathname.endsWith('quiz.html') && new URLSearchParams(l.search).has('q')) f.src = APP + 'quiz.html?course=foundations&day=1'; } catch (e) {}
+  if (f._info && /^quiz\\.html\\?.*\\bq=/.test(f._info.path)) f.src = APP + 'quiz.html?course=foundations&day=1';
   shown = null; liveCaption(); active();
 }
 function resume(){ if (mode === 'live') play(sceneNow); }          // the video picks up at the step it was on
 const go = page => { frames[front].src = APP + page; active(); };
-function startOver(){ try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {} go('home.html'); }
+function startOver(){ frames.forEach(f => tell(f, { cmd: 'reset' })); try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {} go('home.html'); }
 function full(){ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
 
 // Optional: show.html?idle=60 goes back to the video after 60 s with nobody touching it (for an unattended screen).

@@ -26,6 +26,16 @@ for (const f of ['quiz.html', 'play.html', 'quiz-common.js', 'show-live.html', '
 fs.cpSync(path.join(root, 'vendor'), path.join(dist, 'vendor'), { recursive: true });
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');           // GitHub Pages: serve the files exactly as they are
 
+// Each app screen carries the demo's helper, so the phone works even when the folder is opened straight from disk.
+fs.copyFileSync(path.join(root, 'app-agent.js'), path.join(dist, 'app-agent.js'));
+for (const f of fs.readdirSync(path.join(dist, 'app', 'pages')).filter(f => f.endsWith('.html'))) {
+  const p = path.join(dist, 'app', 'pages', f), t = fs.readFileSync(p, 'utf8');
+  if (!/<head[^>]*>/.test(t)) throw new Error('No <head> in app page ' + f);
+  fs.writeFileSync(p, t.replace(/<head[^>]*>/, m => m + '<script src="../../app-agent.js"></script>'));
+}
+// The file to double-click. It only forwards to the demo.
+fs.writeFileSync(path.join(dist, 'OPEN THE DEMO.html'), '<!doctype html><meta charset="utf-8"><title>PharmOfCourse demo</title><meta http-equiv="refresh" content="0;url=index.html"><a href="index.html">Open the PharmOfCourse demo</a>\n');
+
 // Fonts travel with the folder, so nothing is fetched from the internet. The app's own stylesheet imports
 // Google Fonts; in this copy that import points at the bundled files instead (the source prototype is untouched).
 fs.cpSync(path.join(root, 'fonts'), path.join(dist, 'fonts'), { recursive: true });
@@ -45,7 +55,7 @@ fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ v: stamp }));
 const fresh = `<script>(function(){var v='${stamp}';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(!j.v||j.v===v)return;try{if(sessionStorage.getItem('poc-build')===j.v)return;sessionStorage.setItem('poc-build',j.v)}catch(e){}
   var u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.href)}).catch(function(){})})();</script>`;
-for (const f of fs.readdirSync(dist).filter(f => f.endsWith('.html'))) {
+for (const f of fs.readdirSync(dist).filter(f => f.endsWith('.html') && f !== 'OPEN THE DEMO.html')) {
   let t = fs.readFileSync(path.join(dist, f), 'utf8');
   for (const src of ['quiz-common.js', 'vendor/peerjs.min.js', 'vendor/qrcode.js']) t = t.split('src="' + src + '"').join('src="' + src + '?v=' + stamp + '"');
   if (!t.includes('<head>')) throw new Error('No <head> in ' + f);

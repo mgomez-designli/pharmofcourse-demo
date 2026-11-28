@@ -5,18 +5,16 @@ This folder works without internet and without installing anything.
 
 HOW TO OPEN IT
 
-  Windows:  double-click  START.bat
-  Mac:      double-click  start.command
+  1. Unzip the folder first. It does not run from inside the zip.
+  2. Double-click  OPEN THE DEMO.html
+     It opens in your browser (Chrome, Edge or Safari). That is all.
 
-A small window opens and your browser shows the demo. Keep that small window open
-while you present. Close it when you are done.
+  Keep all the files together in the folder. The demo needs them.
 
-Do NOT double-click index.html: the phone would stay blank. Always use START.
-
-First time only
-  - Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
-  - Mac may say the file cannot be opened. Right-click start.command, choose Open, then Open.
-  - Unzip the folder first. It does not run from inside the zip.
+  If the phone on the screen stays blank, use the other way to open it:
+    Windows:  double-click  START.bat      (Windows may ask: "More info", then "Run anyway")
+    Mac:      double-click  start.command  (right-click, Open, then Open)
+  and keep the small window that appears open while you present.
 
 HOW TO PRESENT
 
