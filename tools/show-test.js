@@ -35,7 +35,7 @@ const puppeteer = require('puppeteer-core');
   await page.screenshot({ path: 'shots/show-video.png' });
 
   // Take over while the video is on the question-10 preview: it must become the real, answerable quiz.
-  await page.evaluate(() => { play(6); }); await sleep(3000); await log('video at question 10');
+  await page.evaluate(() => { play(7); }); await sleep(3000); await log('video at question 12');
   await page.keyboard.press('v'); await sleep(1500); await log('pressed V');
   await page.keyboard.press('v'); await sleep(2500); await log('pressed V again');
   if (process.env.OFFLINE) console.log('requests to the internet:', outside.length ? outside : 'none');

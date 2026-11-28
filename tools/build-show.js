@@ -3,10 +3,11 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.resolve(__dirname, '..');
-let h = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+function build(src, out){
+let h = fs.readFileSync(path.join(root, src), 'utf8');
 const rep = (a, b) => { if (!h.includes(a)) throw new Error('index.html changed, cannot find: ' + a.slice(0, 70)); h = h.replace(a, () => b); };
 
-rep('How it works (conference video preview)', 'Video + live demo');
+h = h.replace(/How it works ([^)]*)/, 'Video + live demo');
 rep('<body>', '<body class="clean">');
 
 /* ---- styles ---- */
@@ -187,10 +188,15 @@ if (new URLSearchParams(location.search).has('bare')) document.body.classList.ad
 // `idleTimer` is used inside play(), so declare it with the other state.
 rep("let sceneNow = 0;", "let idleTimer = 0;\nlet sceneNow = 0;");
 
-fs.writeFileSync(path.join(root, 'show.html'), h);
+fs.writeFileSync(path.join(root, out + '.html'), h);
 // The same page with the end card pinned: one address always ends on the live quiz, the other on the play-alone quiz.
 for (const mode of ['live', 'solo']) {
   if (!h.includes("const QUIZ_MODE = 'auto';")) throw new Error('QUIZ_MODE marker missing');
-  fs.writeFileSync(path.join(root, 'show-' + mode + '.html'), h.replace("const QUIZ_MODE = 'auto';", "const QUIZ_MODE = '" + mode + "';"));
+  fs.writeFileSync(path.join(root, out + '-' + mode + '.html'), h.replace("const QUIZ_MODE = 'auto';", "const QUIZ_MODE = '" + mode + "';"));
 }
-console.log('show.html written (' + h.length + ' bytes)');
+console.log(out + '.html written (' + h.length + ' bytes)');
+}
+
+build('index.html', 'show');
+// The second look: video2.html is index.html restyled, show2.html is its combined page.
+build(require('./build-v2.js')(), 'show2');
