@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><script src="../../app-agent.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafbf9">
+<title>Checkout — PharmOfCourse</title>
+<link rel="icon" href="../assets/favicon.svg">
+<script src="../js/theme.js"></script>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/layout.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/mobile-components.css">
+<link rel="stylesheet" href="../css/product.css">
+<script src="../js/phosphor.js" defer></script>
+<script src="../js/components.js" defer></script>
+<script src="../js/navigation.js" defer></script>
+<script src="../js/product.js" defer></script>
+</head>
+<body data-page="checkout">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="entry">
+<header class="app-header" data-variant="plain"><a class="app-header__back" href="plans.html" aria-label="Back to plans"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="caret-left-regular"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></a></header>
+<main class="entry__body" id="main">
+<h1>Confirm and pay</h1><p class="entry__lead">One step before Day 1.</p>
+<div class="alert" data-status="danger" id="checkout-alert" hidden role="alert"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="warning-circle-regular"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></svg><span><span class="alert__title">Your card was declined</span>Nothing was charged. Try another card or contact your bank.</span></div>
+<section class="order" aria-label="Order summary">
+<div class="order__head"><span class="order__icon"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="stack-regular"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg></span><div class="order__plan"><h2 class="order__label">Your membership</h2><span class="badge" data-palette="secondary" data-plan-badge>1 month</span></div><a class="button button--icon" data-variant="outline" href="plans.html" aria-label="Change membership"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="pencil-simple-regular"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/></svg></a></div>
+<div class="order__total"><span>Due today</span><span class="order__amount"><strong class="tabular" data-plan-amount>$64.00</strong><span>USD</span></span></div>
+<p class="order__renewal"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="arrows-clockwise-regular"><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/></svg><span>Renews at <strong><span data-plan-amount>$64.00</span> <span data-plan-every>every month</span></strong>.</span></p>
+</section>
+<form class="form-stack" id="checkout-form" novalidate>
+<p class="field__label">Payment</p>
+<div class="sample-card"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="credit-card-regular"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,16V88H32V64Zm0,128H32V104H224v88Zm-16-24a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h32A8,8,0,0,1,208,168Zm-64,0a8,8,0,0,1-8,8H120a8,8,0,0,1,0-16h16A8,8,0,0,1,144,168Z"/></svg><span class="grow"><span class="font-semibold">Visa ending 4242</span><br><span class="text-xs muted">Sample card · 12/2029 · no payment is processed</span></span></div>
+<div class="field"><label class="choice"><input type="checkbox" name="consent" id="checkout-consent" aria-describedby="checkout-consent-error"><span>I agree to be charged <span data-plan-price>$64</span> <span data-plan-every>every month</span> until I cancel.</span></label><p class="field__error" id="checkout-consent-error" hidden></p></div>
+<button class="button" data-palette="secondary" data-size="lg" type="submit" id="pay">Pay and start</button>
+</form>
+</main>
+</div>
+<nav hidden data-routes aria-hidden="true"><a data-route="setup" href="setup.html">Pay and start</a></nav>
+</body>
+</html>

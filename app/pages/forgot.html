@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head><script src="../../app-agent.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafbf9">
+<title>Forgot password — PharmOfCourse</title>
+<link rel="icon" href="../assets/favicon.svg">
+<script src="../js/theme.js"></script>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/layout.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/mobile-components.css">
+<link rel="stylesheet" href="../css/product.css">
+<script src="../js/phosphor.js" defer></script>
+<script src="../js/components.js" defer></script>
+<script src="../js/navigation.js" defer></script>
+<script src="../js/product.js" defer></script>
+</head>
+<body data-page="forgot">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="entry">
+<header class="app-header" data-variant="plain"><a class="app-header__back" href="login.html" aria-label="Back to log in"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="caret-left-regular"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></a></header>
+<main class="entry__body" id="main">
+<h1>Reset your password</h1><p class="entry__lead">Enter the email you use to log in. We'll send a secure reset link.</p>
+<form class="form-stack" id="forgot-form" novalidate><div class="field"><label class="field__label" for="forgot-email">Email</label><input class="field__control" data-size="lg" type="email" id="forgot-email" name="email" autocomplete="email" placeholder="you@school.edu" aria-describedby="forgot-email-error"><p class="field__error" id="forgot-email-error" hidden></p></div>
+<button class="button" data-palette="secondary" data-size="lg" type="submit">Send reset link<svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="arrow-right-regular"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></button></form>
+<p class="entry__alt">Remembered it? <a href="login.html">Log in</a></p>
+</main>
+</div>
+<nav hidden data-routes aria-hidden="true"><a data-route="reset-sent" href="reset-sent.html">Send reset link</a></nav>
+</body>
+</html>

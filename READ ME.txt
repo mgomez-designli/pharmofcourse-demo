@@ -1,0 +1,61 @@
+PharmOfCourse demo (offline)
+============================
+
+This folder works without internet and without installing anything.
+
+HOW TO OPEN IT
+
+  1. Unzip the folder first. It does not run from inside the zip.
+  2. Double-click  OPEN THE DEMO.html
+     It opens in your browser (Chrome, Edge or Safari). That is all.
+
+  There are three looks of the same demo. They work the same way:
+    OPEN THE DEMO.html                  the first look (dark green)
+    OPEN THE DEMO - second look.html    the second look (lighter, with more movement)
+    OPEN THE DEMO - third look.html     the third look (the app's pieces leave the phone)
+
+  Keep all the files together in the folder. The demo needs them.
+
+  If the phone on the screen stays blank, use the other way to open it:
+    Windows:  double-click  START.bat      (Windows may ask: "More info", then "Run anyway")
+    Mac:      double-click  start.command  (right-click, Open, then Open)
+  and keep the small window that appears open while you present.
+  (That way opens the first look. For the others, add  show2.html  or  show3.html  after the address.)
+
+HOW TO PRESENT
+
+  The demo starts as a video that plays by itself and repeats.
+
+  Click the phone       Take over. The app on the phone now answers to your mouse.
+  "Back to video"       Returns to the video.
+
+  Keys:   V  switch between video and live demo
+          R  start over
+          F  full screen
+          H  hide or show the buttons
+
+  Third look only:  Q (or the "Quiz code" button) keeps the code for the three-question quiz
+  on screen. "Back to video" starts its video again from the beginning.
+
+  Answers, scores and progress are real while you are in the live demo.
+  Going back to the video starts the app again as a new student.
+
+  Every quiz in the app has 12 questions: 10 count toward the score, and 2 are earlier
+  questions that come back at random, marked "Extra practice". Those two do not count.
+
+LIVE QUIZ (this part needs internet on this computer)
+
+  The video ends on a card with a code. People scan it with their phone, enter their
+  name and email, and wait.
+
+  Q                     Opens the quiz on the big screen. Players appear as they join.
+  Space                 Start, show the answer, next question, show the winner.
+  "Download emails"     Saves the list of everyone who joined as a spreadsheet file.
+  "Back to video"       Returns to the video.
+
+  No internet on this computer? The code on the last card changes by itself: each
+  person plays the same three questions alone on their phone and gets a score.
+  Nothing shows on the big screen and there is no winner.
+
+  The emails are kept in this browser on this computer. Download them before you
+  clear the browser or change computers.

@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(function(){var v='mx1zt019';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+  if(!j.v||j.v===v)return;try{if(sessionStorage.getItem('poc-build')===j.v)return;sessionStorage.setItem('poc-build',j.v)}catch(e){}
+  var u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.href)}).catch(function(){})})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafbf9">
+<title>Quiz — PharmOfCourse</title>
+<link rel="icon" href="app/assets/favicon.svg">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+/* The game looks like the quiz inside the app: same colours, type, header, question card and answer rows
+   (values taken from the app's design tokens). */
+:root{--bg:#fafbf9;--surface:#fff;--subtle:#f3f5f2;--muted-bg:#ebeee9;--border:#e0e5df;--border-strong:#87928b;
+  --fg:#173f35;--fg-muted:#5b645f;--lime:#b1c74b;--lime-hover:#cddb85;--lime-subtle:#f1f4e7;--lime-muted:#e1e8b8;--lime-border:#5f6e27;--lime-text:#46583a;
+  --success:#205f39;--success-bg:#e3f1e6;--danger:#a13e30;--danger-bg:#fcefec;--r-sm:.625rem;--r-md:1rem}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font-family:'Plus Jakarta Sans','Avenir Next',system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+button,input{font-family:inherit}
+h1,h2,p{margin:0}
+.icon{width:1.25rem;height:1.25rem;flex:none;fill:currentColor}
+.app{min-height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+.app-header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:.75rem;min-height:calc(3.5rem + env(safe-area-inset-top));padding:env(safe-area-inset-top) 1rem 0 1.25rem;border-bottom:1px solid var(--border);background:#ffffffdb;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.app-header img{width:2rem;height:2rem;object-fit:contain;border-radius:.5rem}
+.app-header__title{flex:1;min-width:0;font-size:1rem;font-weight:600;letter-spacing:-.03em}
+.app-header small{font-size:.75rem;color:var(--fg-muted)}
+.avatar{display:grid;place-items:center;width:2rem;height:2rem;flex:none;border-radius:999px;background:var(--lime-muted);color:var(--lime-text);font-size:.75rem;font-weight:600}
+main{flex:1;display:flex;flex-direction:column;padding:1.25rem 1.25rem 0;min-width:0}
+.view{flex:1;display:flex;flex-direction:column;gap:1rem;padding-bottom:max(2rem,env(safe-area-inset-bottom))}
+.eyebrow{font-size:.75rem;font-weight:600;line-height:1.5;letter-spacing:.08em;text-transform:uppercase;color:var(--fg-muted)}
+.page-title{font-size:2rem;line-height:1.2;font-weight:600;letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere}
+.lead{color:var(--fg-muted)}
+.push{margin-top:auto}
+.surface{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md)}
+form.surface,.card{display:flex;flex-direction:column;gap:1rem;padding:1.25rem}
+.field{display:flex;flex-direction:column;gap:.5rem;font-size:.875rem;font-weight:500}
+input{height:3rem;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:1rem;padding:0 1rem;width:100%}
+input::placeholder{color:#5f6863}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #285a4a;outline-offset:3px}
+.error{font-size:.875rem;font-weight:600;color:var(--danger)}
+.fine{font-size:.75rem;line-height:1.5;color:var(--fg-muted)}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:3rem;padding:.5rem 1.5rem;border:1px solid transparent;border-radius:var(--r-sm);background:var(--lime);color:var(--fg);font-size:1rem;font-weight:600;line-height:1.2;cursor:pointer;width:100%;text-decoration:none}
+.button:disabled{opacity:.45;pointer-events:none}
+.button.outline{background:transparent;border-color:var(--border-strong)}
+
+/* The question, as in the app's quiz */
+.quiz-top{display:flex;flex-direction:column;gap:.75rem}
+.quiz-meta{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:1.75rem}
+.quiz-count{font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums}
+.quiz-count span{color:var(--fg-muted);font-weight:400}
+.quiz-pill{display:inline-flex;align-items:center;gap:.25rem;padding:.25rem .75rem;border-radius:999px;background:var(--fg);color:#fff;font-size:.75rem;font-weight:600;font-variant-numeric:tabular-nums}
+.quiz-pill .icon{width:1rem;height:1rem}
+.quiz-pill.is-low{background:#fff4d6;color:#795512}
+.progress{display:flex;gap:.25rem;height:.25rem;border-radius:999px;overflow:hidden}
+.progress span{flex:1;border-radius:999px;background:var(--lime-muted)}
+.progress span[data-done]{background:var(--fg)}
+.progress span[data-current]{background:var(--lime)}
+.question-card{display:flex;flex-direction:column;gap:1rem;padding:1.25rem;margin-bottom:1.5rem}
+.quiz-question{font-size:1.5rem;line-height:1.2;font-weight:600;letter-spacing:-.03em}
+.opts{display:flex;flex-direction:column;gap:.75rem}
+.opt{position:relative;display:flex;align-items:center;gap:.75rem;min-height:4rem;padding:1rem;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--fg);font-size:1rem;font-weight:500;text-align:left;cursor:pointer;width:100%}
+.opt b{display:grid;place-items:center;width:2rem;height:2rem;flex:none;border-radius:var(--r-sm);background:var(--muted-bg);color:var(--fg-muted);font-size:.875rem;font-weight:600}
+.opt span{flex:1;min-width:0}
+.opt .icon{margin-left:auto;opacity:0}
+.opt.is-mine{border-color:var(--lime-border);background:var(--lime-subtle)}
+.opt.is-mine b{background:var(--fg);color:#fff}
+.opt.is-mine .icon{opacity:1}
+.opt.is-right{border-color:var(--success);background:var(--success-bg);color:var(--success)}
+.opt.is-right b{background:var(--success);color:#fff}
+.opt.is-right .icon{opacity:1}
+.opt.is-wrong{border-color:var(--danger);background:var(--danger-bg);color:var(--danger)}
+.opt.is-wrong b{background:var(--danger);color:#fff}
+.opt.is-dim{opacity:.55}
+.opt:disabled{cursor:default}
+.quiz-submit{display:flex;gap:.5rem;padding-top:1rem;border-top:1px solid var(--border);font-size:.75rem;color:var(--fg-muted)}
+.quiz-submit .icon{width:.875rem;height:.875rem;margin-top:.15rem}
+.quiz-submit.is-result{font-size:.875rem;color:var(--fg)}
+.sticky-actions{position:sticky;bottom:0;z-index:10;margin:auto -1.25rem 0;padding:.75rem 1.25rem max(1rem,env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
+#v-question{padding-bottom:0;gap:.75rem}
+
+/* The score, as in the app's result */
+.score-card{display:flex;flex-direction:column;align-items:center;gap:.75rem;padding:1.5rem 1.25rem;text-align:center}
+.score-ring{display:grid;place-items:center;width:10rem;height:10rem;border-radius:50%;background:conic-gradient(var(--lime) var(--score,0%),var(--lime-muted) 0)}
+.score-ring div{display:grid;place-content:center;width:8.25rem;height:8.25rem;border-radius:50%;background:var(--surface)}
+.score-ring strong{font-size:2.25rem;line-height:1.1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.score-ring span{font-size:.75rem;color:var(--fg-muted)}
+.score-facts{display:flex;gap:1.5rem;font-size:.875rem;color:var(--fg-muted)}
+.score-facts b{display:block;color:var(--fg);font-size:1.25rem;font-variant-numeric:tabular-nums}
+.card.lime{background:var(--lime-subtle);border-color:var(--lime-muted)}
+.card h2{font-size:1.25rem;line-height:1.25;font-weight:600;letter-spacing:-.03em}
+.card p{font-size:.875rem;color:var(--fg-muted)}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="app-header"><img src="app/assets/brand/logo.png" alt=""><span class="app-header__title" id="hd-title">PharmOfCourse</span><small id="net"></small><span class="avatar" id="avatar" hidden></span></header>
+<main>
+  <section class="view" id="v-none" hidden>
+    <p class="eyebrow">Live quiz</p>
+    <h1 class="page-title">Scan the code on the big screen.</h1>
+    <p class="lead">This page needs the code shown at the event to find the quiz.</p>
+  </section>
+
+  <section class="view" id="v-join" hidden>
+    <p class="eyebrow">NAPLEX practice</p>
+    <h1 class="page-title" id="join-title">Three questions. One winner.</h1>
+    <p class="lead" id="join-sub">Enter your name and email to play.</p>
+    <form id="join" class="surface" novalidate>
+      <label class="field" for="name">Your first name<input id="name" name="name" maxlength="20" autocomplete="given-name" placeholder="Alex" required></label>
+      <label class="field" for="email" id="email-field">Email<input id="email" name="email" type="email" inputmode="email" maxlength="120" autocomplete="email" placeholder="you@example.com" required></label>
+      <div class="error" id="join-error" role="alert" hidden></div>
+      <button class="button" type="submit">Start quiz<svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></button>
+      <div class="fine" id="join-fine">Your email is shared with PharmOfCourse so they can send you the trial and contact you about the app. It is never shown on the big screen.</div>
+    </form>
+  </section>
+
+  <section class="view" id="v-wait" hidden>
+    <p class="eyebrow" id="wait-eyebrow">You are in</p>
+    <h1 class="page-title" id="wait-title"></h1>
+    <p class="lead" id="wait-sub"></p>
+    <button class="button outline push" type="button" id="solo-go" hidden>Play on your own now</button>
+  </section>
+
+  <section class="view" id="v-question" hidden>
+    <div class="quiz-top"><div class="quiz-meta"><p class="quiz-count" id="q-step"></p><span class="quiz-pill" id="q-pill"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4M9.5 3h5"/></svg><span id="q-left"></span></span></div>
+    <div class="progress" id="q-progress"></div></div>
+    <div class="surface question-card">
+      <p class="eyebrow">NAPLEX practice · Select one answer</p>
+      <h1 class="quiz-question" id="q-text"></h1>
+      <div class="opts" id="q-opts"></div>
+      <div class="quiz-submit" id="q-foot"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></svg><p id="q-note"></p></div>
+    </div>
+    <div class="sticky-actions"><button class="button" type="button" id="q-next" disabled></button></div>
+  </section>
+
+  <section class="view" id="v-final" hidden>
+    <p class="eyebrow" id="f-eyebrow">Your quiz result</p>
+    <h1 class="page-title" id="f-title"></h1>
+    <div class="surface score-card">
+      <div class="score-ring" id="f-ring"><div><strong id="f-place"></strong><span id="f-place-label">Your place</span></div></div>
+      <div class="score-facts"><div><b id="f-score"></b>Points</div></div>
+    </div>
+    <div class="surface card lime" id="d-card">
+      <h2 id="d-title">Want a discount on the app?</h2>
+      <p id="d-text">Say yes and PharmOfCourse will email it to you.</p>
+      <button class="button" type="button" id="d-yes">Yes, send me the discount</button>
+    </div>
+    <a class="button outline" id="app-link" hidden>Get the app<svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a>
+  </section>
+</main>
+</div>
+
+<script src="vendor/peerjs.min.js?v=mx1zt019"></script>
+<script src="quiz-common.js?v=mx1zt019"></script>
+<script>
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const room = (params.get('r') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+let solo = params.has('solo');                       // no big screen: this phone asks the questions itself
+const keepEmail = () => !solo || !!QUIZ_POSTHOG_KEY; // on its own, a phone only asks for an email it can deliver
+const store = { get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} } };
+
+let pid = store.get('poc-quiz-pid');
+if (!pid){ pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2, '0')).join(''); store.set('poc-quiz-pid', pid); }
+let me = null; try { me = JSON.parse(store.get('poc-quiz-me')); } catch (e) {}
+let peer = null, conn = null, attempt = 0, state = null, endsAt = 0, picked = null, lookingSince = 0;
+let sel = null;          // the answer chosen but not submitted yet (as in the app: choose, then submit)
+const ARROW = '<svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg>', CHECK = '<svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"/></svg>';
+
+const VIEWS = ['v-none', 'v-join', 'v-wait', 'v-question', 'v-final'];
+const show = id => VIEWS.forEach(v => { $(v).hidden = v !== id; });
+const isOpen = () => conn && conn.open;
+const say = m => { if (isOpen()) try { conn.send(m); } catch (e) {} };
+
+/* ---------- with a big screen: keeps trying until it answers ---------- */
+function connect(){
+  if (solo) return;
+  const mine = ++attempt;
+  try { if (peer) peer.destroy(); } catch (e) {}
+  conn = null; $('net').textContent = 'Connecting…';
+  const retry = () => { if (mine !== attempt || solo) return; attempt++; setTimeout(connect, 2500); render(); };
+  const watchdog = setTimeout(() => { if (mine === attempt && !isOpen()) retry(); }, 9000);
+  peer = new Peer();
+  peer.on('open', () => {
+    if (mine !== attempt) return;
+    const c = peer.connect(QUIZ_PREFIX + room, { reliable: true });
+    c.on('open', () => { if (mine !== attempt) return; clearTimeout(watchdog); conn = c; $('net').textContent = ''; if (me) say({ t: 'join', pid, name: me.name, email: me.email }); render(); });
+    c.on('data', m => { if (mine === attempt && m && m.t === 'state') onState(m); });
+    c.on('close', () => { clearTimeout(watchdog); retry(); });
+    c.on('error', () => { clearTimeout(watchdog); retry(); });
+  });
+  peer.on('error', () => { clearTimeout(watchdog); retry(); });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && room && !solo && !isOpen()) { attempt++; connect(); } });   // phone woke up
+
+/* ---------- without a big screen: the same quiz, played on this phone ---------- */
+const game = { qi: -1, score: 0, correct: 0, ans: null, last: null, t0: 0, timer: 0, wants: false };
+function soloState(phase){
+  const q = QUESTIONS[game.qi], asking = phase !== 'final';
+  return { solo: true, phase, n: game.qi + 1, total: QUESTIONS.length, name: me.name, count: 1,
+    q: asking ? { text: q.text, options: q.options } : null, left: QUESTION_MS, ms: QUESTION_MS,
+    answered: game.ans, right: phase === 'reveal' ? q.right : null, why: phase === 'reveal' ? q.why : null,
+    last: game.last, score: game.score, correct: game.correct, place: 1, wants: game.wants };
+}
+function soloStart(){
+  solo = true; attempt++; try { if (peer) peer.destroy(); } catch (e) {} conn = null; $('net').textContent = '';
+  Object.assign(game, { qi: -1, score: 0, correct: 0, wants: false });
+  soloNext();
+}
+function soloNext(){
+  clearTimeout(game.timer);
+  if (game.qi + 1 >= QUESTIONS.length){ game.ans = null; onState(soloState('final')); return lead(); }
+  game.qi++; game.ans = null; game.last = null; game.t0 = Date.now();
+  game.timer = setTimeout(soloReveal, QUESTION_MS);
+  onState(soloState('question'));
+}
+function soloReveal(){
+  clearTimeout(game.timer);
+  if (game.ans === null && sel !== null) game.ans = picked = sel;   // time ran out with an answer chosen: it counts
+  const ok = game.ans === QUESTIONS[game.qi].right, pts = quizPoints(ok, Date.now() - game.t0);
+  game.score += pts; if (ok) game.correct++;
+  game.last = { ok, pts, answered: game.ans !== null };
+  onState(soloState('reveal'));
+}
+// Sends this player to the list, when a destination is set in quiz-common.js.
+function lead(){ if (me && me.email) quizSaveLead({ name: me.name, email: me.email, mode: solo ? 'solo' : 'live', score: state ? state.score : null, correct: solo ? game.correct : null, wants: solo ? game.wants : !!(state && state.wants) }); }
+
+/* ---------- one state, whoever it comes from ---------- */
+function onState(m){
+  const fresh = !state || state.phase !== m.phase || state.n !== m.n;
+  state = m;
+  if (m.phase === 'question' && fresh){ endsAt = Date.now() + m.left; picked = null; sel = null; }
+  if (m.answered !== null) picked = m.answered;
+  render();
+}
+
+function render(){
+  // The header shows the player's initials, as the app shows the student's.
+  $('avatar').hidden = !me; if (me) $('avatar').textContent = me.name.trim().slice(0, 2).toUpperCase();
+  $('hd-title').textContent = me && (solo || state) ? 'Quiz' : 'PharmOfCourse';
+  if (!room && !solo) return show('v-none');
+  if (!me){
+    show('v-join');
+    $('join-title').textContent = solo ? 'Three NAPLEX questions.' : 'Three questions. One winner.';
+    $('join-sub').textContent = keepEmail() ? 'Enter your name and email to play.' : 'Enter your name to play. It takes one minute.';
+    $('email-field').hidden = !keepEmail(); $('join-fine').hidden = !keepEmail();
+    return;
+  }
+  if (!solo && (!state || !isOpen())){
+    show('v-wait'); $('wait-eyebrow').textContent = 'Almost there';
+    $('wait-title').textContent = 'Finding the quiz…';
+    $('wait-sub').textContent = 'Keep this page open. You join as soon as the quiz opens on the big screen.';
+    if (!lookingSince){ lookingSince = Date.now(); setTimeout(render, 12500); }
+    $('solo-go').hidden = Date.now() - lookingSince < 12000;      // no big screen after a while: offer the quiz anyway
+    return;
+  }
+  lookingSince = 0; $('solo-go').hidden = true;
+  const s = state;
+  if (s.phase === 'lobby'){
+    show('v-wait'); $('wait-eyebrow').textContent = 'You are in';
+    $('wait-title').textContent = 'Hi ' + s.name + '. Watch the big screen.';
+    $('wait-sub').textContent = 'The quiz starts in a moment. ' + (s.count > 1 ? s.count + ' players so far.' : '');
+    return;
+  }
+  if (s.phase === 'question' || s.phase === 'reveal'){
+    if (!s.q) return;
+    show('v-question');
+    const shown = s.phase === 'reveal', locked = picked !== null;
+    $('q-step').innerHTML = 'Question ' + s.n + '<span> / ' + s.total + '</span>';
+    $('q-progress').innerHTML = Array.from({ length: s.total }, (_, k) => '<span' + (k < s.n - 1 || (shown && k === s.n - 1) ? ' data-done' : k === s.n - 1 ? ' data-current' : '') + '></span>').join('');
+    $('q-pill').hidden = shown;
+    $('q-text').textContent = s.q.text;
+    const box = $('q-opts'); box.textContent = '';
+    s.q.options.forEach((text, i) => {
+      const b = document.createElement('button'); b.type = 'button';
+      const mine = i === (locked ? picked : sel);
+      b.className = 'opt' + (shown ? (i === s.right ? ' is-right' : i === picked ? ' is-wrong' : ' is-dim') : mine ? ' is-mine' : locked ? ' is-dim' : '');
+      const l = document.createElement('b'); l.textContent = 'ABCD'[i];
+      const t = document.createElement('span'); t.textContent = text;
+      b.append(l, t); b.insertAdjacentHTML('beforeend', CHECK); b.disabled = shown || locked;
+      b.onclick = () => { if (picked !== null) return; sel = i; render(); };
+      box.appendChild(b);
+    });
+    const note = $('q-note'); $('q-foot').classList.toggle('is-result', shown);
+    $('q-foot').firstElementChild.style.display = shown ? 'none' : '';
+    if (shown) note.textContent = (s.last && s.last.ok ? 'Correct. +' + s.last.pts + ' points. ' : s.last && s.last.answered ? 'Not this time. ' : 'No answer in time. ') + s.why + (s.solo ? '' : ' You are in place ' + s.place + ' of ' + s.count + '.');
+    else if (locked) note.textContent = 'Answer locked. Watch the big screen.';
+    else note.textContent = 'Your answer locks on submit. The faster you answer, the more points.';
+    const btn = $('q-next');
+    if (shown){ btn.hidden = !s.solo; btn.disabled = false; btn.innerHTML = (s.n < s.total ? 'Next question' : 'See my score') + ARROW; }
+    else { btn.hidden = false; btn.disabled = locked || sel === null; btn.innerHTML = locked ? 'Answer locked' : 'Submit &amp; continue' + ARROW; }
+    return;
+  }
+  show('v-final');
+  const won = !s.solo && s.place === 1;
+  $('f-eyebrow').textContent = s.solo ? 'Your quiz result' : won ? 'Winner' : 'Final result';
+  $('f-ring').style.setProperty('--score', (s.solo ? Math.round(s.correct / s.total * 100) : 100) + '%');
+  $('f-title').textContent = won ? 'You won, ' + s.name + '.' : s.solo ? 'Nice work, ' + s.name + '.' : 'Well played, ' + s.name + '.';
+  $('f-place-label').textContent = s.solo ? 'correct' : 'your place';
+  $('f-place').textContent = s.solo ? s.correct + ' of ' + s.total : s.place + ' of ' + s.count;
+  $('f-score').textContent = Number(s.score).toLocaleString('en-US');
+  $('d-card').hidden = !me.email;
+  $('d-yes').hidden = s.wants; $('d-yes').disabled = false;
+  $('d-title').textContent = s.wants ? 'Done. Your discount is on its way.' : 'Want a discount on the app?';
+  $('d-text').textContent = s.wants ? 'PharmOfCourse will email it to ' + me.email + '.' : 'Say yes and PharmOfCourse will email it to you.';
+  if (QUIZ_APP_URL){ $('app-link').hidden = false; $('app-link').href = QUIZ_APP_URL; }
+}
+(function tick(){
+  if (state && state.phase === 'question'){
+    const left = Math.max(0, endsAt - Date.now()), secs = Math.ceil(left / 1000);
+    $('q-left').textContent = '0:' + String(secs).padStart(2, '0') + ' remaining';
+    $('q-pill').classList.toggle('is-low', secs <= 5);
+    if (!state.solo && picked === null && sel !== null && left < 700) submitAnswer();   // chosen but not submitted: send it before time runs out
+  }
+  requestAnimationFrame(tick);
+})();
+
+/* ---------- buttons ---------- */
+$('join').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('name').value.trim(), email = keepEmail() ? $('email').value.trim() : '', err = $('join-error');
+  const problem = !name ? 'Enter your name.' : keepEmail() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'Enter a valid email, like you@example.com.' : '';
+  err.hidden = !problem; err.textContent = problem;
+  if (problem) return;
+  me = { name, email }; store.set('poc-quiz-me', JSON.stringify(me));
+  lead();
+  if (solo) return soloStart();
+  say({ t: 'join', pid, name, email });
+  render();
+});
+$('solo-go').onclick = soloStart;
+// Submit the chosen answer; once the answer is shown, the same button moves on.
+function submitAnswer(){
+  if (picked !== null || sel === null || !state || state.phase !== 'question') return;
+  picked = sel;
+  if (state.solo){ game.ans = sel; soloReveal(); } else { say({ t: 'answer', n: state.n, c: sel }); render(); }
+}
+$('q-next').onclick = () => { if (state && state.phase === 'reveal') soloNext(); else submitAnswer(); };
+$('d-yes').onclick = () => {
+  $('d-yes').disabled = true;
+  if (state.solo){ game.wants = true; lead(); onState(soloState('final')); } else { say({ t: 'discount' }); state.wants = true; lead(); }
+};
+
+if (me){ $('name').value = me.name; $('email').value = me.email || ''; me = null; }   // returning player: details prefilled, one tap to join
+render();
+if (room && !solo) connect();
+</script>
+</body>
+</html>

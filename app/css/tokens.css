@@ -1,0 +1,127 @@
+/* Generated from DESIGN.md. Edit its canonical token block, then run tools/sync_tokens.py. */
+:root {
+  --white:#ffffff;
+  /* neutral: green-tinted greys from the PharmOfCourse canvas and lines. */
+  --neutral-50:#fafbf9;
+  --neutral-100:#f3f5f2;
+  --neutral-200:#e0e5df;
+  --neutral-300:#c8d0c9;
+  --neutral-400:#9aa59e;
+  --neutral-500:#68716c;
+  --neutral-600:#545d58;
+  --neutral-700:#3f4843;
+  --neutral-800:#2a3530;
+  --neutral-900:#1c2722;
+  --neutral-950:#0f1a16;
+  /* brand-primary: forest ink, the PharmOfCourse identity colour (#173f35 = 800). */
+  --brand-primary-50:#eef4f0;
+  --brand-primary-100:#dceae3;
+  --brand-primary-200:#b9d4c7;
+  --brand-primary-300:#8fb7a4;
+  --brand-primary-400:#5f907c;
+  --brand-primary-500:#3c6f5d;
+  --brand-primary-600:#285a4a;
+  --brand-primary-700:#1f4b3e;
+  --brand-primary-800:#173f35;
+  --brand-primary-900:#0e2f28;
+  --brand-primary-950:#08201b;
+  /* brand-secondary: lime, the "next step" action colour (#b1c74b = 400). */
+  --brand-secondary-50:#f7f9ee;
+  --brand-secondary-100:#f1f4e7;
+  --brand-secondary-200:#e1e8b8;
+  --brand-secondary-300:#cddb85;
+  --brand-secondary-400:#b1c74b;
+  --brand-secondary-500:#9fb43f;
+  --brand-secondary-600:#7f9131;
+  --brand-secondary-700:#5f6e27;
+  --brand-secondary-800:#46583a;
+  --brand-secondary-900:#33401f;
+  --brand-secondary-950:#1e2611;
+  /* brand-tertiary: warm paper, for reading surfaces and notes (#f6f3eb = 100). */
+  --brand-tertiary-50:#fbf9f4;
+  --brand-tertiary-100:#f6f3eb;
+  --brand-tertiary-200:#ebe7dc;
+  --brand-tertiary-300:#e0d7c5;
+  --brand-tertiary-400:#c4b597;
+  --brand-tertiary-500:#a39272;
+  --brand-tertiary-600:#857558;
+  --brand-tertiary-700:#72654f;
+  --brand-tertiary-800:#5a4f3d;
+  --brand-tertiary-900:#3f382c;
+  --brand-tertiary-950:#262119;
+  /* Status colors are independent of the brand palettes. */
+  --status-success-light:#205f39; --status-success-light-bg:#e3f1e6;
+  --status-danger-light:#a13e30; --status-danger-light-bg:#fcefec;
+  --status-warning-light:#795512; --status-warning-light-bg:#fff4d6;
+  --status-info-light:#27539a; --status-info-light-bg:#edf3ff;
+  /* Semantic roles: use these in components and product styles. */
+  --bg:var(--neutral-50); --bg-surface:var(--white); --bg-subtle:var(--neutral-100); --bg-muted:#ebeee9;
+  --bg-inverse:var(--brand-primary-800); --bg-translucent:#ffffffdb;
+  /* Overlays layered on the forest inverse surface (and one forest tint for light surfaces). */
+  --inverse-overlay-subtle:#ffffff14; --inverse-overlay:#ffffff26; --inverse-overlay-strong:#ffffff4d; --forest-overlay-subtle:#173f3514;
+  --fg:var(--brand-primary-800); --fg-secondary:var(--neutral-700); --fg-muted:#5b645f; --fg-subtle:#5f6863;
+  --fg-placeholder:#5f6863; --fg-disabled:var(--neutral-400); --fg-inverse:var(--white);
+  --fg-inverse-muted:#c5d3cc; --fg-inverse-accent:var(--brand-secondary-200);
+  --border:var(--neutral-200); --border-strong:#87928b;
+  --brand-primary:var(--brand-primary-800);
+  --brand-primary-hover:var(--brand-primary-900);
+  --brand-primary-pressed:var(--brand-primary-950);
+  --brand-primary-on:var(--white);
+  --brand-primary-subtle:var(--brand-primary-50);
+  --brand-primary-muted:var(--brand-primary-100);
+  --brand-primary-text:var(--brand-primary-800);
+  --brand-primary-border:var(--brand-primary-600);
+  --brand-secondary:var(--brand-secondary-400);
+  --brand-secondary-hover:var(--brand-secondary-300);
+  --brand-secondary-pressed:var(--brand-secondary-500);
+  --brand-secondary-on:var(--brand-primary-800);
+  --brand-secondary-subtle:var(--brand-secondary-100);
+  --brand-secondary-muted:var(--brand-secondary-200);
+  --brand-secondary-text:var(--brand-secondary-800);
+  --brand-secondary-border:var(--brand-secondary-700);
+  --brand-tertiary:var(--brand-tertiary-700);
+  --brand-tertiary-hover:var(--brand-tertiary-800);
+  --brand-tertiary-pressed:var(--brand-tertiary-900);
+  --brand-tertiary-on:var(--white);
+  --brand-tertiary-subtle:var(--brand-tertiary-100);
+  --brand-tertiary-muted:var(--brand-tertiary-200);
+  --brand-tertiary-text:var(--brand-tertiary-800);
+  --brand-tertiary-border:var(--brand-tertiary-600);
+  --fg-brand-primary:var(--brand-primary-text); --fg-brand-secondary:var(--brand-secondary-text); --fg-brand-tertiary:var(--brand-tertiary-text);
+  --accent:var(--brand-primary); --accent-hover:var(--brand-primary-hover); --accent-pressed:var(--brand-primary-pressed);
+  --accent-fg:var(--brand-primary-on); --accent-subtle:var(--brand-secondary-subtle);
+  --danger:var(--status-danger-light); --danger-bg:var(--status-danger-light-bg);
+  --success:var(--status-success-light); --success-bg:var(--status-success-light-bg);
+  --warning:var(--status-warning-light); --warning-bg:var(--status-warning-light-bg);
+  --info:var(--status-info-light); --info-bg:var(--status-info-light-bg);
+  --focus:var(--brand-primary-600); --scrim:#0e2f2880;
+  --font-body:'Plus Jakarta Sans','Avenir Next',sans-serif; --font-display:var(--font-body); --font-mono:ui-monospace,monospace;
+  --text-xs:.75rem; --text-sm:.875rem; --text-md:1rem;
+  --text-body-lg:1.125rem; --text-lg:1.25rem; --text-xl:1.5rem;
+  --text-2xl:2rem; --text-3xl:2.25rem; --text-4xl:2.5rem;
+  --text-5xl:3rem; --text-6xl:3.75rem; --text-7xl:4.5rem; --text-8xl:6rem;
+  --line-height-tight:1.2; --line-height-snug:1.25;
+  --line-height-normal:1.5; --line-height-relaxed:1.75;
+  --line-height:var(--line-height-normal); --letter-spacing:0; --letter-spacing-tight:-.03em; --letter-spacing-wide:.08em;
+  --weight-regular:400; --weight-medium:500; --weight-semibold:600; --weight-bold:700;
+  --space-1:.25rem; --space-2:.5rem; --space-3:.75rem; --space-4:1rem; --space-5:1.25rem;
+  --space-6:1.5rem; --space-8:2rem; --space-10:2.5rem; --space-12:3rem; --space-16:4rem; --space-20:5rem;
+  --radius-sm:.625rem; --radius-md:1rem; --radius-lg:1.5rem; --radius-full:999px;
+  --border-width:1px; --focus-width:3px; --focus-offset:3px;
+  --shadow-sm:0 2px 8px #0e2f280a; --shadow-lg:0 16px 48px #0e2f2829; --shadow-float:0 14px 30px #0e2f2829;
+  --blur-glass:16px;
+  --control-sm:2rem; --control-md:2.75rem; --control-lg:3rem; --touch-target:2.75rem;
+  --content-sm:28rem; --content-md:48rem; --content-lg:76rem;
+  --motion-fast:140ms; --motion-normal:220ms; --ease:cubic-bezier(.2,.8,.2,1);
+  --layer-sticky:10; --layer-overlay:30; --nav-height:4rem; --header-height:3.5rem;
+  color-scheme:light;
+}
+/* Light only (decided 2 October 2026): the dark blocks keep the light roles. */
+:root[data-theme="dark"] {
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme]) {
+    color-scheme:light;
+  }
+}

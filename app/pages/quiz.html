@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><script src="../../app-agent.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafbf9">
+<title>Quiz — PharmOfCourse</title>
+<link rel="icon" href="../assets/favicon.svg">
+<script src="../js/theme.js"></script>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/layout.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/mobile-components.css">
+<link rel="stylesheet" href="../css/product.css">
+<script src="../js/phosphor.js" defer></script>
+<script src="../js/components.js" defer></script>
+<script src="../js/navigation.js" defer></script>
+<script src="../js/product.js" defer></script>
+</head>
+<body data-page="quiz">
+<a class="skip-link" href="#main">Skip to question</a>
+<div class="app">
+<header class="app-header"><a class="app-header__back" href="quiz-prep.html" aria-label="Back to quiz overview" id="quiz-back"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="caret-left-regular"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></a><span class="app-header__title"><span id="quiz-title">Quiz</span></span><span class="app-header__actions"><button class="button button--icon" data-variant="ghost" type="button" data-dialog-open="help-sheet" aria-label="Help and guidance"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="question-regular"><path d="M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/></svg></button><a class="avatar" data-size="sm" href="account.html" aria-label="Open your account" data-initials>AM</a></span></header>
+<main class="app-content" id="main">
+  <div class="quiz-top"><div class="quiz-meta"><p class="quiz-count tabular" id="quiz-count">Question 1<span> / 10</span></p><span class="quiz-pill" id="quiz-pill"></span></div>
+  <div class="progress progress--thin" id="quiz-progress" role="progressbar" aria-label="Answers submitted" aria-valuemin="0"></div></div>
+  <div class="alert section-tight" data-status="warning" id="quiz-storage" hidden><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="warning-circle-regular"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></svg><span>Your answers could not be saved. Keep this page open to finish.</span></div>
+  <form id="quiz-form" class="surface question-card section-tight" data-treatment="outline">
+    <p class="eyebrow" id="quiz-topic">Topic · Select one answer</p>
+    <h1 class="quiz-question" id="quiz-question" tabindex="-1">Question</h1>
+    <fieldset class="answers" aria-labelledby="quiz-question"><legend class="sr-only">Choose one answer</legend><div class="stack gap-3" id="quiz-options"></div></fieldset>
+    <div class="quiz-submit"><p class="text-xs muted"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="lock-simple-regular"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></svg>Your answer locks on submit. Pass the quiz to see explanations.</p></div>
+  </form>
+  <div class="sticky-actions quiz-actions-bar"><button class="button" data-palette="secondary" data-size="lg" type="submit" form="quiz-form" id="quiz-submit" disabled>Submit &amp; continue</button></div>
+</main>
+</div>
+<nav hidden data-routes aria-hidden="true"><a data-route="result" href="result.html">Finish quiz</a><a data-route="quiz-prep" href="quiz-prep.html">Back to quiz overview</a><a data-route="checkpoint" href="checkpoint.html">Back to checkpoint</a></nav>
+</body>
+</html>

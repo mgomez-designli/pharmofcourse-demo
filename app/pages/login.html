@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><script src="../../app-agent.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fafbf9">
+<title>Log in — PharmOfCourse</title>
+<link rel="icon" href="../assets/favicon.svg">
+<script src="../js/theme.js"></script>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/layout.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/mobile-components.css">
+<link rel="stylesheet" href="../css/product.css">
+<script src="../js/phosphor.js" defer></script>
+<script src="../js/components.js" defer></script>
+<script src="../js/navigation.js" defer></script>
+<script src="../js/product.js" defer></script>
+</head>
+<body data-page="login">
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="entry">
+<header class="app-header" data-variant="plain"><a class="app-header__back" href="welcome.html" aria-label="Back to welcome"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="caret-left-regular"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"/></svg></a></header>
+<main class="entry__body" id="main">
+<span class="entry__brand"><img src="../assets/brand/logo.png" alt="PharmOfCourse" width="300" height="213"></span>
+<h1>Good to have<br>you back.</h1><p class="entry__lead">Your next step is waiting. Log in to continue your review.</p>
+<div class="alert" data-status="danger" id="login-alert" hidden role="alert"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="warning-circle-regular"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"/></svg><span>That email and password don't match. Try again or reset your password.</span></div>
+<form class="form-stack" id="login-form" novalidate>
+<div class="field"><label class="field__label" for="login-email">Email</label><input class="field__control" data-size="lg" type="email" id="login-email" name="email" autocomplete="email" placeholder="you@school.edu" aria-describedby="login-email-error"><p class="field__error" id="login-email-error" hidden></p></div>
+<div class="field"><label class="field__label" for="login-password">Password</label><div class="field__group"><input class="field__control" data-size="lg" type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Enter your password" aria-describedby="login-password-error"><button class="field__trailing" type="button" data-toggle-password aria-controls="login-password" aria-pressed="false" aria-label="Show password"><svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="eye-regular"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"/></svg></button></div><p class="field__error" id="login-password-error" hidden></p></div>
+<a class="button--link" href="forgot.html">Forgot password?</a>
+<button class="button" data-palette="secondary" data-size="lg" type="submit" id="login-submit">Log in<svg class="icon ph-icon" aria-hidden="true" focusable="false" viewBox="0 0 256 256" data-phosphor="arrow-right-regular"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></button>
+</form>
+<p class="entry__alt">New to PharmOfCourse? <a href="signup.html">Create an account</a></p>
+</main>
+</div>
+<nav hidden data-routes aria-hidden="true"><a data-route="home" href="home.html">Log in</a></nav>
+</body>
+</html>
