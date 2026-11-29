@@ -178,6 +178,11 @@ body.bare .tools{display:none}
 .panel{width:960px;padding:54px 64px 62px;border-radius:90px;background:var(--paper);color:var(--forest);box-shadow:0 40px 100px rgba(0,0,0,.45)}
 .panel .tg{display:inline-flex;align-items:center;gap:14px;padding:10px 30px 14px;border-radius:99px;background:var(--lime);font-size:48px;font-weight:700;letter-spacing:-.03em}
 .panel .an{margin-top:22px;font-size:170px;font-weight:700;letter-spacing:-.055em;line-height:1}
+.panel .row{margin-top:20px;padding:18px 38px 24px;border-radius:48px}
+.panel .row small{display:block;font-size:36px;font-weight:700;letter-spacing:-.02em;opacity:.85}
+.panel .row b{display:block;font-size:92px;font-weight:700;letter-spacing:-.045em;line-height:1.02;word-spacing:.14em}
+.panel .row.no{background:#fcefec;color:#a13e30}
+.panel .row.ok{background:#e3f1e6;color:#205f39}
 .panel .ex{margin-top:22px;font-size:68px;line-height:1.14;font-weight:600;letter-spacing:-.025em;color:var(--forest-soft)}
 
 .cf{position:absolute;left:0;top:0;width:110px;height:48px;margin:-24px 0 0 -55px;border-radius:99px;opacity:0}
@@ -353,7 +358,9 @@ addEventListener('message', e => {
   if ((m.ev === 'ready' || m.ev === 'change') && mode === 'live' && frame === frames[front]) liveCaption();
   if (m.ev === 'ready' || m.ev === 'change') readyWait.slice().forEach(w => { if (w.frame === frame && m.info && m.info.page === w.page) w.done(); });
   if (m.ev === 'reply'){ const res = asks.get(m.n); if (res){ asks.delete(m.n); res(m); } return; }
-  if (m.ev === 'pagehide') frame.style.opacity = '0';
+  // The screen blinks out while the app changes page. Safari can deliver "leaving" after "loaded", so the screen never stays hidden: it comes back on its own.
+  if (m.ev === 'pagehide') { frame.style.opacity = '0'; clearTimeout(frame._hide); frame._hide = setTimeout(() => { frame.style.opacity = ''; }, 900); }
+  if (m.ev === 'ready'){ clearTimeout(frame._hide); frame.style.opacity = ''; }
 });
 frames.forEach(f => f.addEventListener('load', () => { f.style.opacity = ''; }));
 
@@ -1061,26 +1068,33 @@ function confetti(x, y){
   }
 }
 
-/* 7. Every answer, explained: the explanation opens out of the phone as a large panel. */
-const WHY = 'Affinity describes binding; efficacy describes the response after binding.';   // the app's own explanation for Day 1, question 1
+/* 7. Pass, and see the correct answers: a missed question opens out of the phone with the answer the student gave
+   and the correct one. (The app does not explain answers; passing reveals the correct ones.) */
 async function sceneExplain(){
   camTo(LEFT, 1000, easeBack, { tilt: 8 }).catch(noop);
-  const hd = mk('blk', '<div class="h" style="font-size:124px">Every answer,<br><span style="color:var(--lime)">explained.</span></div>', { left: '880px', top: '70px', opacity: 0 });
+  const hd = mk('blk', '<div class="h" style="font-size:98px;white-space:nowrap">Pass, and see<br><span style="color:var(--lime)">the correct answers.</span></div>', { left: '880px', top: '56px', opacity: 0 });
   popIn(hd, 150, 120, 0);
   await wait(800);
   const f = frames[front];
-  let body = null;
-  await hit('#review-list details[data-right="true"] summary', { after: 650, fb: FB(20, 560, 350, 64) });
+  await hit('#review-list details[data-right="false"] summary', { after: 650, fb: FB(20, 560, 350, 64) });
   const r = await ask(f, { cmd: 'rect', sel: '#review-list details[open] .review-item__body' });
-  body = r && r.rect ? r.rect : FB(30, 560, 330, 280);
-  const p = mk('em panel', '<span class="tg">01 · Correct</span><div class="an">Affinity</div><div class="ex"></div>', { opacity: 0 });
-  p.querySelector('.ex').textContent = WHY;
-  fitBlock(p.querySelector('.ex'), 330, 62, 48);
-  const pyy = Math.max(330, 1000 - p.offsetHeight);
+  const body = r && r.rect ? r.rect : FB(30, 560, 330, 280);
+  // What the panel says is read from the app screen itself.
+  const said = async (sel, label) => { const m = await ask(f, { cmd: 'text', sel }); return m && m.text ? m.text.replace(label, '').trim() : ''; };
+  const head = await said('#review-list details[open] summary strong', '');
+  const mine = await said('#review-list details[open] .answer-block[data-right="false"]', 'Your answer');
+  const right = await said('#review-list details[open] .answer-block[data-right="true"]', 'Correct answer');
+  const p = mk('em panel', '<span class="tg"></span><div class="row no"><small>Your answer</small><b></b></div><div class="row ok"><small>Correct answer</small><b></b></div>', { opacity: 0 });
+  p.querySelector('.tg').textContent = (head ? head.split(' · ')[0] + ' · ' : '') + 'Needs review';
+  const cells = p.querySelectorAll('.row b'); cells[0].textContent = mine || 'Not this one'; cells[1].textContent = right || 'Shown when you pass';
+  cells.forEach(c => fitBlock(c, 150, 72, 44));
+  const pyy = Math.max(280, 1030 - p.offsetHeight);
   emerge(p, body, 880, pyy, { ms: 1000 });
   setTimeout(() => { shock(1400, pyy + 200, {}); jolt(); }, 700);
-  scrollTo(f, 470, 1500, true).catch(noop);
-  await wait(3900);
+  scrollTo(f, 420, 1500, true).catch(noop);
+  await wait(2000);
+  anim(p.querySelector('.row.ok'), [{ scale: 1 }, { scale: 1.05, offset: .4 }, { scale: 1 }], { duration: 520, fill: 'none' });
+  await wait(2300);
   flyTo(p, 880, 1200, { ms: 520, rot: 4, easing: 'cubic-bezier(.6,0,.9,.4)' });
   popOut(hd, 140, 0, 420);
   await wait(450);
@@ -1261,7 +1275,7 @@ const LIVE_COPY = {
   session:     ["Study it in about 20 minutes.", "A snapshot of the essentials, references, and a place for your own notes."],
   'quiz-prep': ["Then, the daily quiz.", "Questions on what you just studied, plus two from earlier quizzes that come back so they stick."],
   quiz:        ["What’s your answer?", "Each answer locks when you submit. Two questions from earlier quizzes come back so they stick."],
-  result:      ["Pass with 80% and the next day opens.", "Open any question to review your answers."],
+  result:      ["Pass with 80% and the next day opens.", "Passing shows the correct answer of every question you missed."],
   curriculum:  ["The whole path, already in order.", "Courses, weeks and sessions are sequenced for you."],
   progress:    ["Always know where you stand.", "Progress by module, and every quiz attempt in one place."],
   notes:       ["All your notes in one place.", "Search and filter every note across sessions."],

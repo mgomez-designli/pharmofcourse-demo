@@ -127,7 +127,9 @@ app.addEventListener('load', () => { app.style.opacity = ''; });
 addEventListener('message', e => {
   const m = e.data; if (!m || m.poc !== 1 || e.source !== app.contentWindow) return;
   if (m.info) app._info = m.info;
-  if (m.ev === 'pagehide') app.style.opacity = '0';
+  // The screen blinks out while the app changes page. Safari can deliver "leaving" after "loaded", so the screen never stays hidden: it comes back on its own.
+  if (m.ev === 'pagehide') { app.style.opacity = '0'; clearTimeout(app._hide); app._hide = setTimeout(() => { app.style.opacity = ''; }, 900); }
+  if (m.ev === 'ready'){ clearTimeout(app._hide); app.style.opacity = ''; }
   else if (m.ev === 'pointer'){      // show where the presenter clicks
     const dot = $('tap'); dot.style.left = m.x + 'px'; dot.style.top = m.y + 'px';
     dot.classList.remove('is-on'); void dot.offsetWidth; dot.classList.add('is-on');

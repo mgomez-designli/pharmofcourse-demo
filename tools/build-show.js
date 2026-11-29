@@ -99,7 +99,7 @@ const LIVE_COPY = {
   session:     ["Study it in about 20 minutes.", "A snapshot of the essentials, references, and a place for your own notes."],
   'quiz-prep': ["Then, the daily quiz.", "Ten questions on what you just studied, plus two earlier ones that come back as extra practice."],
   quiz:        ["What’s your answer?", "Each answer locks when you submit. Two earlier questions come back as extra practice."],
-  result:      ["Pass with 80% and the next day opens.", "Open any question to review your answers."],
+  result:      ["Pass with 80% and the next day opens.", "Passing shows the correct answer of every question you missed."],
   curriculum:  ["The whole path, already in order.", "Courses, weeks and sessions are sequenced for you."],
   progress:    ["Always know where you stand.", "Progress by module, and every quiz attempt in one place."],
   notes:       ["All your notes in one place.", "Search and filter every note across sessions."],

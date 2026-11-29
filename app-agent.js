@@ -44,6 +44,7 @@
       var t = find(m.sel), r = t && t.getBoundingClientRect();
       send({ ev: 'reply', n: m.n, top: el.scrollTop, rect: r ? { left: r.left, top: r.top, width: r.width, height: r.height, bottom: r.bottom } : null });
     }
+    else if (m.cmd === 'text'){ var x = find(m.sel); send({ ev: 'reply', n: m.n, text: x ? x.textContent : null }); }
     else if (m.cmd === 'click'){ var c = find(m.sel); if (c) c.click(); }
     else if (m.cmd === 'reset'){ try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('poc-quiz-') !== 0) localStorage.removeItem(k); }); } catch (x) {} }
   });
@@ -141,4 +142,26 @@
 
   // The app draws its screens with a deferred script; wait until that has run.
   if (document.readyState === 'complete') start(); else window.addEventListener('DOMContentLoaded', function(){ setTimeout(start, 0); });
+})();
+
+// No explanations: the app does not explain answers. Passing a quiz reveals the correct answer of every question
+// the student missed, and that is all. The prototype still carries sample explanations, so in the demo they are
+// hidden and the sentences that promise them are reworded. The prototype itself is untouched.
+(function(){
+  if (window.parent === window) return;
+  var WORDS = [
+    ['Pass the quiz to see explanations.', 'Pass the quiz to see the correct answers.'],
+    ['Correct answers and explanations unlock on a passed attempt.', 'Correct answers unlock on a passed attempt.'],
+    ['Pass this quiz to reveal the correct answer and explanation.', 'Pass this quiz to reveal the correct answer.'],
+    ['Your answers, explained', 'Your answers'],
+  ];
+  var st = document.createElement('style');
+  st.textContent = '.review-item__body>p.small:not(.review-locked){display:none!important}body[data-page="result"] p.caption{display:none!important}';
+  (document.head || document.documentElement).appendChild(st);
+  var tidy = function(){
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) for (var i = 0; i < WORDS.length; i++) if (n.nodeValue.indexOf(WORDS[i][0]) >= 0) n.nodeValue = n.nodeValue.replace(WORDS[i][0], WORDS[i][1]);
+  };
+  var go = function(){ tidy(); new MutationObserver(tidy).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

@@ -19,6 +19,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await p.waitForFunction(n => document.getElementById('q-step').textContent.startsWith('Question ' + n) && !document.querySelector('#q-opts button').disabled, { timeout: 8000 }, i + 1);
     await sleep(600);
     await p.click('#q-opts button:nth-child(' + ((i === 1 ? (right[i] + 1) % 4 : right[i]) + 1) + ')');   // the second one wrong on purpose
+    if (i === 0) await p.screenshot({ path: 'shots/solo-question.png' });
+    await p.click('#q-next');                                       // choose, then submit
     await sleep(300);
     console.log('question', i + 1, '|', await p.$eval('#q-note', e => e.textContent));
     if (i === 0) await p.screenshot({ path: 'shots/solo-reveal.png' });

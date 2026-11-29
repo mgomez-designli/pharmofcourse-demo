@@ -38,8 +38,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (let i = 0; i < right.length; i++) {
     await phones[0].p.waitForFunction(n => document.getElementById('q-step').textContent.startsWith('Question ' + n) && !document.querySelector('#q-opts button').disabled, { timeout: 15000 }, i + 1);
     if (i === 0) { await tv.screenshot({ path: 'shots/quiz-question.png' }); await phones[0].p.screenshot({ path: 'shots/quiz-phone-question.png' }); }
-    await sleep(700); await phones[0].p.click('#q-opts button:nth-child(' + (right[i] + 1) + ')');
-    await sleep(1500); await phones[1].p.click('#q-opts button:nth-child(1)');
+    await sleep(700); await phones[0].p.click('#q-opts button:nth-child(' + (right[i] + 1) + ')'); await phones[0].p.click('#q-next');
+    await sleep(1500); await phones[1].p.click('#q-opts button:nth-child(1)'); await phones[1].p.click('#q-next');
     await tv.waitForFunction(() => phase === 'reveal', { timeout: 15000 });      // both answered, so it reveals by itself
     await sleep(400);
     console.log('question', i + 1, '| screen:', await tv.$eval('#q-why', e => e.textContent), '| Ana:', await phones[0].p.$eval('#q-note', e => e.textContent));
