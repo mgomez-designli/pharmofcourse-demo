@@ -9,9 +9,10 @@ HOW TO OPEN IT
   2. Double-click  OPEN THE DEMO.html
      It opens in your browser (Chrome, Edge or Safari). That is all.
 
-  There are two looks of the same demo. They work the same way:
+  There are three looks of the same demo. They work the same way:
     OPEN THE DEMO.html                  the first look (dark green)
     OPEN THE DEMO - second look.html    the second look (lighter, with more movement)
+    OPEN THE DEMO - third look.html     the third look (the app's pieces leave the phone)
 
   Keep all the files together in the folder. The demo needs them.
 
@@ -19,7 +20,7 @@ HOW TO OPEN IT
     Windows:  double-click  START.bat      (Windows may ask: "More info", then "Run anyway")
     Mac:      double-click  start.command  (right-click, Open, then Open)
   and keep the small window that appears open while you present.
-  (That way opens the first look. For the second one, add  show2.html  after the address.)
+  (That way opens the first look. For the others, add  show2.html  or  show3.html  after the address.)
 
 HOW TO PRESENT
 
@@ -32,6 +33,9 @@ HOW TO PRESENT
           R  start over
           F  full screen
           H  hide or show the buttons
+
+  Third look only:  Q (or the "Quiz code" button) keeps the code for the three-question quiz
+  on screen. "Back to video" starts its video again from the beginning.
 
   Answers, scores and progress are real while you are in the live demo.
   Going back to the video starts the app again as a new student.

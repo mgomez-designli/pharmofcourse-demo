@@ -1,7 +1,7 @@
 // Builds dist/: a self-contained static folder that any static host can serve, or a laptop with no internet.
 //   node tools/build-dist.js
 // Only the combined page (video + live demo + quiz) is delivered, in its two looks:
-//   "/" (also /show.html) = first look · /show2.html = second look. The video-only and live-only pages stay local.
+//   "/" (also /show.html) = first look · /show2.html = second look · /show3.html = third look (edited by hand). The video-only and live-only pages stay local.
 // It also writes PharmOfCourse-demo-offline.zip next to dist/ (the same folder, zipped, to hand over).
 const fs = require('fs');
 const path = require('path');
@@ -19,7 +19,7 @@ for (const dir of ['pages', 'css', 'js', 'assets']) fs.cpSync(path.join(app, dir
 fs.copyFileSync(path.join(root, 'show.html'), path.join(dist, 'show.html'));
 fs.copyFileSync(path.join(root, home), path.join(dist, 'index.html'));
 // The live quiz: big screen, phones, and the two small libraries they use (the quiz itself needs internet).
-for (const f of ['quiz.html', 'play.html', 'quiz-common.js', 'show-live.html', 'show-solo.html', 'show2.html', 'show2-live.html', 'show2-solo.html']) fs.copyFileSync(path.join(root, f), path.join(dist, f));
+for (const f of ['quiz.html', 'play.html', 'quiz-common.js', 'show-live.html', 'show-solo.html', 'show2.html', 'show2-live.html', 'show2-solo.html', 'show3.html']) fs.copyFileSync(path.join(root, f), path.join(dist, f));
 fs.cpSync(path.join(root, 'vendor'), path.join(dist, 'vendor'), { recursive: true });
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');           // GitHub Pages: serve the files exactly as they are
 
@@ -32,6 +32,7 @@ for (const f of fs.readdirSync(path.join(dist, 'app', 'pages')).filter(f => f.en
 }
 // The file to double-click. It only forwards to the demo.
 fs.writeFileSync(path.join(dist, 'OPEN THE DEMO.html'), '<!doctype html><meta charset="utf-8"><title>PharmOfCourse demo</title><meta http-equiv="refresh" content="0;url=index.html"><a href="index.html">Open the PharmOfCourse demo</a>\n');
+fs.writeFileSync(path.join(dist, 'OPEN THE DEMO - third look.html'), '<!doctype html><meta charset="utf-8"><title>PharmOfCourse demo</title><meta http-equiv="refresh" content="0;url=show3.html"><a href="show3.html">Open the PharmOfCourse demo (third look)</a>\n');
 fs.writeFileSync(path.join(dist, 'OPEN THE DEMO - second look.html'), '<!doctype html><meta charset="utf-8"><title>PharmOfCourse demo</title><meta http-equiv="refresh" content="0;url=show2.html"><a href="show2.html">Open the PharmOfCourse demo (second look)</a>\n');
 
 // Fonts travel with the folder, so nothing is fetched from the internet. The app's own stylesheet imports

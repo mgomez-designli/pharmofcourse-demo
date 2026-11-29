@@ -1,0 +1,1375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PharmOfCourse · Video + live demo (third look)</title>
+<link rel="icon" href="app/assets/favicon.svg">
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+/* Third look ("Breakout"): the app escapes the phone. This file is edited by hand (it is not generated).
+   Same behaviour as show.html: the video loops, a click on the phone (or V) hands it to the presenter as the live
+   demo, and Q (or the "Quiz code" button) shows the code for the three-question quiz people play on their phones.
+   The phone is a living object under a camera. Every tap in the app makes the stage react, and the pieces of the
+   screen (a chip, a card, an answer, an explanation, a QR code) leave the glass and become enormous. */
+:root{
+  --forest:#173f35; --forest-deep:#0e2f28; --forest-soft:#1f4b3e;
+  --lime:#b1c74b; --lime-soft:#e1e8b8; --paper:#fbf9f4; --cream:#f4f1e6; --mist:#c5d3cc;
+}
+*{box-sizing:border-box}
+html,body{word-spacing:.05em;height:100%;margin:0;background:#050f0d;overflow:hidden;font-family:'Plus Jakarta Sans','Avenir Next',sans-serif;-webkit-font-smoothing:antialiased}
+
+#fit{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;color:var(--cream);
+  background:radial-gradient(1300px 950px at 50% 52%,var(--forest-soft) 0%,var(--forest) 45%,var(--forest-deep) 100%)}
+#back,#over{position:absolute;inset:0}
+#back{z-index:1}
+#over{z-index:8;pointer-events:none}
+#top{position:absolute;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+
+/* Background capsules in three depth layers. Every shockwave blasts them away. */
+#bg{position:absolute;inset:0;pointer-events:none}
+.lyr{position:absolute;inset:0}
+.pill{position:absolute;border-radius:99px;border:5px solid var(--lime);animation:drift 9s ease-in-out infinite alternate}
+.pill.is-full{background:var(--lime)}
+#l1 .pill{opacity:.2} #l2 .pill{opacity:.34} #l3 .pill{opacity:.5}
+@keyframes drift{from{translate:0 0}to{translate:26px -34px}}
+
+/* Tight display type needs a little help between words */
+#wordtxt,.h,#end b,.bigpill span,.sess .st,.panel .an,.panel .ex,.xcard .t,.qline,.tlab{word-spacing:.14em}
+
+/* Giant backdrop word */
+#word{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#wordtxt{width:1700px;text-align:center;font-weight:700;letter-spacing:-.06em;line-height:.88;color:rgba(177,199,75,.15);font-size:330px}
+
+/* Lime flood */
+#flood{position:absolute;left:0;top:0;width:400px;height:400px;border-radius:50%;background:var(--lime);transform:scale(0);opacity:0;pointer-events:none}
+
+/* Giant score */
+#count{position:absolute;left:80px;top:0;bottom:0;width:1130px;display:none;flex-direction:column;justify-content:center;align-items:flex-start;pointer-events:none;color:var(--forest)}
+#count .nrow{display:flex;align-items:flex-start}
+#count .pc{font-style:normal;font-size:260px;font-weight:700;line-height:1;opacity:.6;margin:.06em 0 0 8px;letter-spacing:-.04em}
+#count .cp{margin:26px 0 0 12px;padding:16px 50px 20px;border-radius:99px;background:var(--forest);color:var(--lime);font-size:76px;font-weight:700;letter-spacing:-.03em}
+
+/* Digit reels: numbers that spin up using transform only */
+.reelrow{display:flex;align-items:flex-start;font-weight:700;line-height:1;color:inherit}
+.reel{display:block;overflow:hidden;height:1em;width:.7em}
+.reel > div{display:flex;flex-direction:column}
+.reel i{display:block;font-style:normal;height:1em;line-height:1em;width:.7em;text-align:center}
+
+/* Path */
+#path{position:absolute;inset:0;opacity:0;transition:opacity .7s ease;pointer-events:none}
+#path > svg{position:absolute;inset:0;width:1920px;height:1080px;overflow:visible}
+#path .track{fill:none;stroke:rgba(244,241,230,.42);stroke-width:18;stroke-linecap:round}
+#path .prog{fill:none;stroke:var(--lime);stroke-width:18;stroke-linecap:round}
+.node{position:absolute;width:220px;height:92px;margin:-46px 0 0 -110px;border-radius:99px;border:5px solid rgba(177,199,75,.5);color:rgba(177,199,75,.7);
+  display:flex;align-items:center;justify-content:center;gap:10px;font-size:50px;font-weight:700;letter-spacing:-.03em;background:var(--forest-deep);
+  transition:transform .45s cubic-bezier(.3,1.7,.5,1),background-color .25s,color .25s,border-color .25s}
+.node svg{width:38px;height:38px;flex:none}
+.node::after{content:"";position:absolute;left:50%;top:100%;width:6px;height:240px;margin-left:-3px;background:linear-gradient(var(--lime),transparent);opacity:.4;border-radius:3px}
+.node.seen{transform:scale(1.08)}
+.node.cur{border-color:var(--lime);color:var(--lime);transform:scale(1.22)}
+.node.done{background:var(--lime);color:var(--forest);border-color:var(--lime);transform:scale(1.22)}
+
+/* Dial around the phone (about 20 minutes) */
+.tick{position:absolute;left:-11px;top:-36px;width:22px;height:72px;border-radius:99px;background:rgba(244,241,230,.2)}
+.tick i{position:absolute;inset:0;border-radius:99px;background:var(--lime);opacity:0}
+.orbit{position:absolute;width:0;height:0}
+.comet{position:absolute;left:-34px;top:-98px;width:68px;height:196px;border-radius:99px;background:var(--lime)}
+
+/* Shockwaves */
+#fx{position:absolute;inset:0;pointer-events:none}
+.ring{position:absolute;width:1400px;height:1400px;margin:-700px 0 0 -700px;border-radius:50%;border:8px solid var(--lime);opacity:0;will-change:transform,opacity}
+
+/* The camera and the phone */
+#cam{position:absolute;inset:0;z-index:3;transform-origin:960px 540px;opacity:0}
+.halo{position:absolute;left:310px;top:-10px;width:1300px;height:1100px;border-radius:50%;background:radial-gradient(closest-side,rgba(177,199,75,.26),rgba(177,199,75,0));pointer-events:none;opacity:.7}
+.phone-wrap{position:absolute;left:755px;top:108px;width:410px;height:864px}
+.phone{position:absolute;inset:0;border-radius:56px;background:#0b0f0e;padding:10px;
+  box-shadow:0 0 0 2px #2b3532,0 0 0 3px #000,0 60px 120px rgba(0,0,0,.5),0 0 90px rgba(177,199,75,.18)}
+.screen{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;background:#fafbf9;isolation:isolate}
+.screen iframe{position:absolute;inset:0;width:390px;height:844px;border:0;background:#fafbf9;display:block;transition:transform .5s cubic-bezier(.3,.8,.25,1),opacity .22s ease}
+.screen iframe.is-right{transform:translateX(100%)}
+.screen iframe.is-left{transform:translateX(-28%);opacity:.4}
+.screen iframe.is-hidden{opacity:0}
+.glare{position:absolute;left:-60%;top:-20%;width:220%;height:140%;z-index:4;pointer-events:none;opacity:0;transform:translateX(-120%);
+  background:linear-gradient(105deg,rgba(255,255,255,0) 41%,rgba(255,255,255,.2) 50%,rgba(255,255,255,0) 59%)}
+.statusbar{position:absolute;top:0;left:0;right:0;height:44px;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 30px;color:#173f35;font-size:15px;font-weight:600;pointer-events:none}
+.statusbar svg{height:13px;display:block}
+.statusbar .icons{display:flex;gap:6px;align-items:center}
+.island{position:absolute;top:10px;left:50%;width:108px;height:30px;margin-left:-54px;border-radius:20px;background:#0b0f0e;z-index:6}
+.homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:9px;background:#173f35;z-index:5;pointer-events:none}
+
+/* The pointer: a mouse arrow. Its tip is the anchor point (left/top = tap target); --ex/--ey is the side it comes
+   in from. Each press shows a lime ring under the tip. In the live demo only the ring shows, where the presenter clicks. */
+.tap{--ex:140px;--ey:180px;position:absolute;z-index:7;width:0;height:0;pointer-events:none;opacity:0}
+.tap::before{content:"";position:absolute;left:-7px;top:-5px;width:66px;height:96px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2040%2058'%20width%3D'40'%20height%3D'58'%3E%3Cpath%20d%3D'M4%203%20L4%2045%20L14.5%2035.5%20L22%2053%20L30%2049.5%20L22.5%2032.5%20L36.5%2032.5%20Z'%20fill%3D'%23fbf9f4'%20stroke%3D'%23173f35'%20stroke-width%3D'3.4'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") no-repeat 0 0/100% 100%;transform-origin:7px 5px;filter:drop-shadow(0 7px 9px rgba(8,32,27,.38))}
+.tap::after{content:"";position:absolute;z-index:-1;left:-44px;top:-44px;width:88px;height:88px;border-radius:50%;border:6px solid var(--lime);background:rgba(177,199,75,.32);opacity:0}
+.tap.is-on{animation:point .8s cubic-bezier(.3,.8,.3,1) forwards}
+.tap.is-on::before{animation:press .8s ease-out forwards}
+.tap.is-on::after{animation:ring .8s ease-out forwards}
+@keyframes point{0%{opacity:0;translate:var(--ex) var(--ey)}28%{opacity:1;translate:0 0}74%{opacity:1;translate:0 0}100%{opacity:0;translate:calc(var(--ex) * .75) calc(var(--ey) * .75)}}
+@keyframes press{0%,30%{transform:scale(1)}42%{transform:scale(.8)}58%,100%{transform:scale(1)}}
+@keyframes ring{0%,32%{opacity:0;transform:scale(.25)}42%{opacity:1}78%,100%{opacity:0;transform:scale(1.3)}}
+body.live .tap::before{display:none}
+body.live .tap.is-on{animation:none;opacity:1}
+body.live .tap.is-on::after{animation:ring-live .55s ease-out forwards}
+@keyframes ring-live{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.15)}}
+
+/* Video mode: the phone is covered by a click target. One click hands the phone to the presenter. */
+.takeover{position:absolute;inset:0;z-index:8;cursor:pointer}
+body.live .takeover{display:none}
+.hint{position:absolute;left:80px;bottom:14px;z-index:12;font-size:18px;font-weight:500;color:rgba(244,241,230,.4);letter-spacing:.01em;transition:color .4s}
+.hint b{font-weight:700;color:rgba(244,241,230,.62)}
+#stage.on-lime .hint,#stage.on-lime .hint b{color:rgba(23,63,53,.55)}
+body.live .hint,body.code .hint,body.bare .hint{display:none}
+
+/* Live demo: what the screen shows, said large, and the presenter's shortcuts */
+#live{position:absolute;left:80px;top:0;bottom:0;width:1090px;z-index:9;display:none;flex-direction:column;justify-content:center;align-items:flex-start;padding-bottom:150px;pointer-events:none}
+body.live #live{display:flex}
+#live-title{margin-top:30px;width:100%;font-size:112px;font-weight:700;letter-spacing:-.05em;line-height:.98;word-spacing:.14em;color:var(--cream);text-wrap:balance}
+#live-sub{margin-top:30px;max-width:980px;font-size:44px;line-height:1.2;font-weight:600;letter-spacing:-.015em;color:var(--lime-soft)}
+.tools{position:absolute;left:80px;bottom:54px;z-index:16;display:none;gap:12px;flex-wrap:wrap;max-width:1120px}
+body.live #tools,body.code #codetools{display:flex}
+body.bare .tools{display:none}
+.tools button{font-family:inherit;font-weight:600;font-size:24px;line-height:1;color:var(--lime-soft);background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.22);
+  border-radius:99px;padding:15px 24px;cursor:pointer;transition:background .15s,border-color .15s}
+.tools button:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.45)}
+.tools button:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.tools button.primary{color:var(--forest);background:var(--lime);border-color:var(--lime)}
+.tools button.primary:hover{background:#c3d766}
+.tools .sep{width:1px;background:rgba(255,255,255,.2);margin:6px 4px}
+
+/* Pieces that leave the phone */
+.em{position:absolute;left:0;top:0;transform-origin:0 0}
+.blk{position:absolute}
+.col{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+.k{font-size:84px;font-weight:700;letter-spacing:-.035em;line-height:1;color:var(--lime)}
+.h{font-weight:700;letter-spacing:-.05em;line-height:.95;color:var(--cream)}
+
+.bigpill{width:1000px;padding:50px 60px 58px;border-radius:260px;background:var(--lime);color:var(--forest);text-align:center;box-shadow:0 40px 100px rgba(0,0,0,.45)}
+.bigpill span{display:block;font-size:150px;font-weight:700;letter-spacing:-.05em;line-height:.96}
+
+.mpill{width:960px;padding:34px 56px 40px;border-radius:99px;background:var(--paper);color:var(--forest);font-size:104px;font-weight:700;letter-spacing:-.05em;line-height:1;white-space:nowrap;word-spacing:.14em;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+
+.sess{width:1000px;padding:54px 64px 58px;border-radius:84px;background:var(--paper);color:var(--forest);box-shadow:0 40px 100px rgba(0,0,0,.45)}
+.sess .ey{font-size:62px;font-weight:700;letter-spacing:-.03em;color:var(--forest-soft);opacity:.75}
+.sess .st{margin-top:8px;font-size:170px;font-weight:700;letter-spacing:-.055em;line-height:1}
+.sess .ch{display:flex;gap:16px;margin-top:30px;flex-wrap:wrap}
+.sess .ch span{padding:12px 30px 14px;border-radius:99px;background:var(--lime-soft);font-size:48px;font-weight:700;letter-spacing:-.02em}
+.sess .ch span:first-child{background:var(--lime)}
+
+.acard{width:1200px;height:300px}
+.answer{position:relative;width:100%;height:100%;border-radius:150px;background:var(--paper);border:10px solid var(--lime);display:flex;align-items:center;gap:46px;padding:0 40px 0 50px;color:var(--forest);box-shadow:0 50px 120px rgba(0,0,0,.5);transition:background-color .25s,border-color .25s}
+.answer .key{flex:none;width:190px;height:190px;border-radius:50%;background:var(--lime-soft);display:grid;place-items:center;font-size:110px;font-weight:700}
+.answer .txt{display:block;white-space:nowrap;font-size:150px;font-weight:700;letter-spacing:-.045em;line-height:1}
+.answer.locked{background:var(--lime);border-color:var(--paper)}
+.answer.locked .key{background:var(--forest);color:var(--lime)}
+.padlock{position:absolute;right:34px;top:50%;margin-top:-135px;width:270px;height:270px;border-radius:50%;background:var(--forest);border:10px solid var(--lime);display:grid;place-items:center;color:var(--lime);opacity:0}
+.padlock svg{width:150px;height:150px;overflow:visible}
+.kick{display:inline-block;padding:10px 40px 14px;border-radius:99px;background:var(--lime);color:var(--forest);font-size:64px;font-weight:700;letter-spacing:-.035em}
+.qline{width:1200px;font-size:72px;line-height:1.12;font-weight:700;letter-spacing:-.035em;color:var(--cream)}
+
+.xcard{width:610px;padding:50px 44px 56px;border-radius:110px;background:var(--lime-soft);color:var(--forest);box-shadow:0 40px 100px rgba(0,0,0,.5)}
+.xcard .t{font-size:124px;font-weight:700;letter-spacing:-.055em;line-height:.95}
+.xcard .p{margin-top:22px;font-size:46px;line-height:1.14;font-weight:600;letter-spacing:-.02em;color:var(--forest-soft)}
+.xcard .n{display:inline-block;margin-top:28px;padding:12px 34px 16px;border-radius:99px;background:var(--forest);color:var(--lime);font-size:54px;font-weight:700;letter-spacing:-.03em}
+
+.panel{width:960px;padding:54px 64px 62px;border-radius:90px;background:var(--paper);color:var(--forest);box-shadow:0 40px 100px rgba(0,0,0,.45)}
+.panel .tg{display:inline-flex;align-items:center;gap:14px;padding:10px 30px 14px;border-radius:99px;background:var(--lime);font-size:48px;font-weight:700;letter-spacing:-.03em}
+.panel .an{margin-top:22px;font-size:170px;font-weight:700;letter-spacing:-.055em;line-height:1}
+.panel .ex{margin-top:22px;font-size:68px;line-height:1.14;font-weight:600;letter-spacing:-.025em;color:var(--forest-soft)}
+
+.cf{position:absolute;left:0;top:0;width:110px;height:48px;margin:-24px 0 0 -55px;border-radius:99px;opacity:0}
+.flyer{position:absolute;left:0;top:0;width:96px;height:44px;border-radius:99px;background:var(--lime);transform-origin:0 0}
+
+/* Stage-side progress rail: ten capsules, then the two extra ones drop in */
+#rail{position:absolute;left:0;top:998px;width:1920px;height:44px;z-index:4;opacity:0;pointer-events:none}
+.rc{position:absolute;left:0;top:0;width:96px;height:44px;border-radius:99px;border:5px solid var(--lime);opacity:0}
+.rc.on{background:var(--lime)}
+.rc.ex{border-style:dashed;border-color:var(--lime-soft)}
+.rc.ex.on{background:rgba(225,232,184,.4)}
+
+/* Progress gauges */
+.tcol{position:absolute;top:0;bottom:0;width:300px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tnum{font-weight:700;letter-spacing:-.06em;line-height:1;color:var(--cream);white-space:nowrap}
+.tube{position:relative;width:230px;height:500px;margin:24px 0 22px;border-radius:115px;border:8px solid var(--lime);overflow:hidden}
+.tfill{position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--lime);transform-origin:50% 100%;transform:scaleY(0)}
+.tdot{position:absolute;left:30px;width:154px;height:70px;border-radius:99px;background:var(--lime);opacity:0}
+.tlab{font-size:50px;font-weight:700;letter-spacing:-.025em;color:var(--lime-soft);text-align:center;line-height:1.05}
+
+.sweep{position:absolute;left:0;top:50%;width:4600px;height:1700px;margin:-850px 0 0 -4600px;border-radius:850px;background:var(--lime);rotate:-16deg;will-change:transform}
+
+/* Brand lockup */
+.brand{position:absolute;left:80px;top:50px;z-index:12;display:flex;align-items:center;gap:20px;font-size:32px;font-weight:700;letter-spacing:-.02em;color:var(--cream);transition:color .4s,opacity .4s}
+.brand img{width:84px;height:84px;object-fit:contain;background:#fff;border-radius:22px;padding:9px;box-shadow:0 10px 30px rgba(8,32,27,.25)}
+#stage.on-lime .brand{color:var(--forest)}
+
+/* End card: the code to join the live quiz arrives out of the phone */
+#end{position:absolute;inset:0;z-index:15;opacity:0;pointer-events:none;display:grid;grid-template-columns:1fr 560px;column-gap:60px;align-content:center;justify-items:start;padding:0 110px}
+#end > *{position:relative;z-index:1}
+#end img{grid-column:1;grid-row:1;width:170px;border-radius:38px;padding:16px 18px;background:#fff;opacity:0}
+#end b{grid-column:1;grid-row:2;margin-top:40px;font-size:176px;font-weight:700;letter-spacing:-.05em;line-height:1;opacity:0;max-width:1080px}
+#end span{grid-column:1;grid-row:3;margin-top:26px;font-size:64px;font-weight:600;line-height:1.12;color:var(--lime);max-width:1040px;opacity:0;text-wrap:balance}
+#end .qr{grid-column:2;grid-row:1 / span 3;align-self:center;width:560px;height:560px;padding:30px;border-radius:60px;background:#fff;border:12px solid var(--lime);opacity:0;transform-origin:50% 50%}
+#end .qr.pulse{animation:qrpulse 2.2s ease-in-out infinite}
+@keyframes qrpulse{0%,100%{scale:1}50%{scale:1.035}}
+
+@media (prefers-reduced-motion:reduce){.pill{animation:none}}
+</style>
+</head>
+<body>
+<div id="fit"><div id="stage">
+  <div id="back">
+    <div id="bg"><div class="lyr" id="l1"></div><div class="lyr" id="l2"></div><div class="lyr" id="l3"></div></div>
+    <div id="word"><span id="wordtxt"></span></div>
+    <div id="flood"></div>
+    <div id="count"></div>
+    <div id="path"><svg viewBox="0 0 1920 1080"><path class="track" id="trk"/><path class="prog" id="prg"/></svg></div>
+    <div id="fx"></div>
+  </div>
+
+  <div id="cam"><div class="halo" id="halo"></div>
+    <div class="phone-wrap"><div class="phone"><div class="screen" id="screen">
+      <iframe id="fa" title="App screen" tabindex="-1"></iframe>
+      <iframe id="fb" title="App screen" class="is-right" tabindex="-1"></iframe>
+      <div class="glare" id="glare"></div>
+      <div class="statusbar"><span>9:41</span><span class="icons">
+        <svg viewBox="0 0 20 13" fill="currentColor"><rect x="0" y="9" width="3" height="4" rx="1"/><rect x="5.5" y="6" width="3" height="7" rx="1"/><rect x="11" y="3" width="3" height="10" rx="1"/><rect x="16.5" y="0" width="3" height="13" rx="1"/></svg>
+        <svg viewBox="0 0 18 13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M1.5 4.6a11 11 0 0 1 15 0M4.3 7.6a7 7 0 0 1 9.4 0"/><circle cx="9" cy="11" r="1.4" fill="currentColor" stroke="none"/></svg>
+        <svg viewBox="0 0 28 13" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="23" height="12" rx="3.5" opacity=".5"/><rect x="2" y="2" width="20" height="9" rx="2" fill="currentColor" stroke="none"/><path d="M25.5 4.5v4" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg>
+      </span></div>
+      <div class="island"></div>
+      <div class="homebar"></div>
+      <div class="tap" id="tap"></div>
+      <div class="takeover" id="takeover" title="Click to take over"></div>
+    </div></div></div>
+  </div>
+
+  <div id="rail"></div>
+  <div id="over"></div>
+  <div class="brand" id="brand"><img src="app/assets/brand/logo.png" alt=""><span>PharmOfCourse</span></div>
+  <div id="end"><img id="end-logo" src="app/assets/brand/logo.png" alt=""><b id="join-title">Try three NAPLEX questions.</b><span id="join-sub">Scan to play on your phone. It takes one minute.</span><div class="qr" id="outro-qr"></div></div>
+  <div id="live"><span class="kick" style="font-size:44px;padding:8px 30px 12px">Live demo</span><div id="live-title"></div><div id="live-sub"></div></div>
+  <div class="hint">Click the phone to take over · <b>V</b> returns to the video · <b>Q</b> shows the quiz code</div>
+  <div class="tools" id="tools">
+    <button type="button" class="primary" data-do="resume">▶ Back to video</button>
+    <span class="sep"></span>
+    <button type="button" data-go="home.html">Home</button>
+    <button type="button" data-go="session.html?course=foundations&day=1">Today’s session</button>
+    <button type="button" data-go="quiz-prep.html?course=foundations&day=1">Quiz</button>
+    <button type="button" data-go="curriculum.html">Curriculum</button>
+    <button type="button" data-go="progress.html">Progress</button>
+    <span class="sep"></span>
+    <button type="button" data-do="startOver">Start over</button>
+    <button type="button" data-do="showCode">Quiz code</button>
+  </div>
+  <div class="tools" id="codetools">
+    <button type="button" class="primary" data-do="resume">▶ Back to video</button>
+    <button type="button" data-do="takeover">Live demo</button>
+  </div>
+  <div id="top"></div>
+</div></div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="quiz-common.js"></script>
+<script>
+/* ======================================================================
+   Plumbing: clock, tokens, helpers
+   Every wait and tween belongs to a token. When a scene is skipped, the token changes and the
+   old scene's pending waits throw Stop, so nothing from a dead scene can touch the next one.
+====================================================================== */
+const APP = 'app/pages/';
+const LOOP = true;
+const $ = id => document.getElementById(id);
+const frames = [$('fa'), $('fb')];
+let mode = 'video';      // 'video' = the loop plays by itself · 'live' = the presenter drives the phone · 'code' = the quiz code is held on screen
+let visible = 0;         // which of the two frames is on screen right now
+let idleTimer = 0;
+let front = 0, TOK = 0, LOOPID = 0, paused = false, gates = [], progressAt = performance.now(), loops = 0, homeReady = false, sweeping = false;
+class Stop extends Error {}
+const noop = () => {};
+const mark = () => { progressAt = performance.now(); };
+
+function fit(){
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $('fit').style.transform = `scale(${s}) translate(-50%,-50%)`;
+}
+addEventListener('resize', fit); fit();
+addEventListener('unhandledrejection', e => { if (e.reason instanceof Stop) e.preventDefault(); });
+
+const gate = () => paused ? new Promise(r => gates.push(r)) : Promise.resolve();
+function wait(ms){
+  const my = TOK; mark();
+  return new Promise((res, rej) => setTimeout(async () => {
+    mark();
+    if (my !== TOK) return rej(new Stop());
+    if (paused) await gate();
+    if (my !== TOK) return rej(new Stop());
+    res();
+  }, ms));
+}
+const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeBack = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function tween(ms, fn){
+  const my = TOK;
+  return new Promise((res, rej) => {
+    let el = 0, prev = performance.now();
+    (function f(now){
+      if (my !== TOK) return rej(new Stop());
+      mark();
+      const dt = now - prev; prev = now; if (!paused) el += dt;
+      const t = Math.min(1, el / ms);
+      try { fn(t); } catch (e) { console.warn(e); }
+      t < 1 ? requestAnimationFrame(f) : res();
+    })(prev);
+  });
+}
+
+/* ---------- the phone: postMessage only (see app-agent.js) ---------- */
+let askId = 0; const asks = new Map(), readyWait = [];
+function tell(frame, m){ try { frame.contentWindow.postMessage(Object.assign({ poc: 1 }, m), '*'); } catch (e) {} }
+function ask(frame, m){
+  return new Promise(res => { const n = ++askId; asks.set(n, res); tell(frame, Object.assign({ n }, m)); setTimeout(() => { if (asks.delete(n)) res(null); }, 1500); });
+}
+addEventListener('message', e => {
+  const m = e.data; if (!m || m.poc !== 1) return;
+  const frame = frames.find(f => f.contentWindow === e.source); if (!frame) return;
+  if (m.info) frame._info = m.info;
+  // The video asks for fixed places for the two extra questions; the live demo leaves them random.
+  if (m.ev === 'ready' && m.info && m.info.page === 'quiz' && mode === 'video') tell(frame, { cmd: 'extraAt', pos: [3, 8] });
+  // Live demo: mark each click so the room can follow the mouse, keep the caption in step with the screen, and
+  // let the keyboard shortcuts work while the mouse is inside the phone.
+  if (m.ev === 'pointer'){
+    if (mode !== 'live') return; active();
+    const dot = $('tap'); dot.style.left = m.x + 'px'; dot.style.top = m.y + 'px';
+    dot.classList.remove('is-on'); void dot.offsetWidth; dot.classList.add('is-on'); return;
+  }
+  if (m.ev === 'wheel'){ active(); return; }
+  if (m.ev === 'key'){ keys({ key: m.key, code: m.code, target: document.body, preventDefault(){} }); return; }
+  if ((m.ev === 'ready' || m.ev === 'change') && mode === 'live' && frame === frames[front]) liveCaption();
+  if (m.ev === 'ready' || m.ev === 'change') readyWait.slice().forEach(w => { if (w.frame === frame && m.info && m.info.page === w.page) w.done(); });
+  if (m.ev === 'reply'){ const res = asks.get(m.n); if (res){ asks.delete(m.n); res(m); } return; }
+  if (m.ev === 'pagehide') frame.style.opacity = '0';
+});
+frames.forEach(f => f.addEventListener('load', () => { f.style.opacity = ''; }));
+
+function load(frame, page){
+  return new Promise(res => {
+    let done = false;
+    const fin = () => { if (done) return; done = true; frame.removeEventListener('load', onload); setTimeout(res, 150); };
+    const onload = () => fin();
+    frame.addEventListener('load', onload);
+    setTimeout(fin, 8000);                       // never block the loop on a slow page
+    frame.src = APP + page;
+  });
+}
+function waitReady(frame, page, ms){
+  return new Promise(res => {
+    const w = { frame, page, done(){ clearTimeout(t); const i = readyWait.indexOf(w); if (i >= 0) readyWait.splice(i, 1); setTimeout(res, 200); } };
+    readyWait.push(w);
+    const t = setTimeout(() => { const i = readyWait.indexOf(w); if (i >= 0) readyWait.splice(i, 1); res(); }, ms);
+  });
+}
+async function scrollTo(frame, y, ms, relative){
+  const m = await ask(frame, { cmd: 'metrics' }); if (!m) return;
+  const from = m.top, to = Math.max(0, Math.min(relative ? from + y : y, m.max));
+  await tween(ms, t => tell(frame, { cmd: 'scroll', y: lerp(from, to, ease(t)) }));
+}
+async function swap(kind){
+  const cur = frames[front], nxt = frames[1 - front];
+  nxt.style.opacity = ''; visible = 1 - front;
+  if (kind === 'push'){
+    nxt.className = 'is-right'; void nxt.offsetWidth;
+    nxt.className = ''; nxt.style.zIndex = 2; cur.style.zIndex = 1; cur.className = 'is-left';
+  } else {
+    nxt.className = 'is-hidden'; nxt.style.zIndex = 2; cur.style.zIndex = 1; void nxt.offsetWidth; nxt.className = '';
+  }
+  await wait(520);
+  cur.className = 'is-right'; front = 1 - front;
+}
+
+/* ---------- camera: the phone is a living object. 3D is only on while it travels ---------- */
+const cam = { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0 };
+let camTok = 0;
+const LYR = [[$('l1'), .05], [$('l2'), .12], [$('l3'), .28]];
+function applyCam(){
+  const t3 = Math.abs(cam.rx) > .01 || Math.abs(cam.ry) > .01;
+  $('cam').style.transform = (t3 ? 'perspective(2400px) ' : '') + `translate(${cam.x}px,${cam.y}px) ` +
+    (t3 ? `rotateX(${cam.rx}deg) rotateY(${cam.ry}deg) ` : '') + `rotate(${cam.rz}deg) scale(${cam.s})`;
+  LYR.forEach(([el, k]) => { el.style.transform = `translate(${-cam.x * k}px,${-cam.y * k}px)`; });
+}
+function camSet(p){ Object.assign(cam, p); applyCam(); }
+function camTo(p, ms, e = easeBack, o = {}){
+  const tok = ++camTok, from = Object.assign({}, cam), keys = Object.keys(p), el = $('cam');
+  el.style.willChange = 'transform';
+  return tween(ms, t => {
+    if (tok !== camTok) return;
+    keys.forEach(k => { cam[k] = lerp(from[k], p[k], (k === 's' ? easeOut : e)(t)); });
+    if (o.tilt) cam.ry += o.tilt * Math.sin(Math.PI * t);
+    if (o.lift) cam.rx += o.lift * Math.sin(Math.PI * t);
+    if (t === 1){ keys.forEach(k => { cam[k] = p[k]; }); if (!p.ry) cam.ry = 0; if (!p.rx) cam.rx = 0; }
+    applyCam();
+    if (t === 1) el.style.willChange = '';
+  });
+}
+const ENTER  = { x: 0,   y: 640, s: .72, rx: 34, ry: 0, rz: 0 };
+const CENTER = { x: 0,   y: 0,   s: 1, rx: 0, ry: 0, rz: 0 };
+const LEFT   = { x: -400, y: 0,  s: 1, rx: 0, ry: 0, rz: 0 };
+const RIGHT  = { x: 400, y: 0,   s: 1, rx: 0, ry: 0, rz: 0 };
+const FARR   = { x: 570, y: 0,   s: 1, rx: 0, ry: 0, rz: 0 };
+const RES    = { x: 490, y: 0,   s: 1, rx: 0, ry: 0, rz: 0 };
+const pose = (c, o) => Object.assign({}, c, o);
+
+/* ======================================================================
+   Stage effects
+====================================================================== */
+const pills = [];
+(function makePills(){
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const spec = [['l1', 12, 54, 24, 3], ['l2', 9, 96, 42, 4], ['l3', 6, 230, 96, 6]];
+  spec.forEach(([lid, n, w0, h0, bw]) => {
+    for (let i = 0; i < n; i++){
+      const el = document.createElement('i'), k = .8 + rnd() * .5;
+      el.className = 'pill' + (lid !== 'l3' && rnd() < .4 ? ' is-full' : '');
+      const w = Math.round(w0 * k), h = Math.round(h0 * k);
+      el.style.width = w + 'px'; el.style.height = h + 'px'; el.style.borderWidth = bw + 'px';
+      const x = rnd() * 1850 + 20, y = rnd() * 1000 + 20;
+      el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.rotate = Math.round(rnd() * 90 - 45) + 'deg';
+      el.style.animationDuration = (8 + rnd() * 6).toFixed(1) + 's'; el.style.animationDelay = '-' + (rnd() * 8).toFixed(1) + 's';
+      el._x = x + w / 2; el._y = y + h / 2; el._k = lid === 'l1' ? .6 : lid === 'l2' ? 1 : 1.5;
+      $(lid).appendChild(el); pills.push(el);
+    }
+  });
+})();
+function kick(x, y, power){
+  pills.forEach(p => {
+    const dx = p._x - x, dy = p._y - y, d = Math.hypot(dx, dy) || 1;
+    const m = power * Math.max(.15, 1 - d / 2000) * p._k;
+    const ox = dx / d * m * 420, oy = dy / d * m * 420;
+    p.animate([
+      { transform: 'translate(0,0) rotate(0deg)' },
+      { transform: `translate(${ox}px,${oy}px) rotate(${ox * .3}deg)`, offset: .22 },
+      { transform: 'translate(0,0) rotate(0deg)' }
+    ], { duration: 2200, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  });
+}
+function punch(a){
+  ['back', 'over'].forEach(id => $(id).animate([{ transform: 'scale(1)' }, { transform: `scale(${1 + a})`, offset: .25 }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' }));
+}
+function jolt(){ $('cam').animate([{ translate: '0 0' }, { translate: '0 10px', offset: .25 }, { translate: '0 -5px', offset: .6 }, { translate: '0 0' }], { duration: 440, easing: 'ease-out' }); }
+function glare(){
+  $('glare').animate([{ transform: 'translateX(-120%)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translateX(120%)', opacity: 0 }], { duration: 800, easing: 'ease-in-out' });
+}
+function halo(){ $('halo').animate([{ opacity: .7, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.14)', offset: .3 }, { opacity: .7, transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' }); }
+function shock(x, y, o = {}){
+  const big = !!o.big, color = o.color || 'var(--lime)', n = big ? 4 : 3;
+  for (let i = 0; i < n; i++){
+    const r = document.createElement('div'); r.className = 'ring';
+    r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.borderColor = color;
+    r.style.borderWidth = (big ? 9 - i * 2 : 6 - i * 1.4) + 'px';
+    $('fx').appendChild(r);
+    const a = r.animate([
+      { transform: 'scale(.05)', opacity: .95 },
+      { transform: `scale(${big ? 1 : .8})`, opacity: 0 }
+    ], { duration: big ? 1700 : 1300, delay: i * (big ? 130 : 150), easing: 'cubic-bezier(.12,.6,.25,1)', fill: 'both' });
+    a.onfinish = () => r.remove();
+  }
+  kick(x, y, big ? 1.7 : 1);
+  punch(big ? .022 : .008);
+}
+/* A giant capsule that wipes across the frame: the loop opens (and closes) with it. */
+function sweep(){
+  sweeping = true;
+  const s = document.createElement('div'); s.className = 'sweep'; $('top').appendChild(s);
+  const a = s.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(7400px)' }], { duration: 1100, easing: 'cubic-bezier(.55,0,.35,1)', fill: 'both' });
+  a.onfinish = () => { s.remove(); sweeping = false; };
+  return a.finished.catch(noop);
+}
+
+/* Backdrop word */
+let wordNow = '', wordAnim = null;
+function setWord(t, size){
+  if (t === wordNow) return; wordNow = t;
+  const el = $('wordtxt');
+  if (wordAnim) wordAnim.cancel();
+  wordAnim = el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
+  wordAnim.onfinish = () => {
+    if (wordNow !== t) return;
+    el.textContent = t; if (size) el.style.fontSize = size + 'px';
+    if (t) wordAnim = el.animate([{ opacity: 0, translate: '160px 0' }, { opacity: 1, translate: '0 0' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'forwards' });
+  };
+}
+
+/* ---------- small DOM helpers ---------- */
+const OUT = 'cubic-bezier(.2,.9,.25,1)', BACK = 'cubic-bezier(.3,1.5,.5,1)';
+function mk(cls, html, css){
+  const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html;
+  if (css) Object.assign(d.style, css); $('over').appendChild(d); return d;
+}
+function anim(el, kf, o){ const a = el.animate(kf, Object.assign({ duration: 600, easing: OUT, fill: 'both' }, o)); a.finished.catch(noop); return a; }
+const popIn = (el, delay = 0, dx = 0, dy = 70) => anim(el, [{ opacity: 0, transform: `translate(${dx}px,${dy}px) scale(.94)` }, { opacity: 1, transform: 'translate(0,0) scale(1)' }], { delay });
+const popOut = (el, dx = 0, dy = -90, ms = 420) => anim(el, [{ opacity: 1, transform: 'translate(0,0)' }, { opacity: 0, transform: `translate(${dx}px,${dy}px)` }], { duration: ms, easing: 'ease-in' });
+function fitLine(el, maxW, max, min){ let s = max; el.style.fontSize = s + 'px'; while (s > min && el.offsetWidth > maxW){ s -= 4; el.style.fontSize = s + 'px'; } return s; }
+function fitBlock(el, maxH, max, min){ let s = max; el.style.fontSize = s + 'px'; while (s > min && (el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > maxH)){ s -= 4; el.style.fontSize = s + 'px'; } return s; }
+function place(el, x, y, extra = ''){ el._x = x; el._y = y; el.style.transform = `translate(${x}px,${y}px)${extra}`; }
+function flyTo(el, x, y, o = {}){
+  const a = anim(el, [
+    { transform: `translate(${el._x}px,${el._y}px) rotate(${el._r || 0}deg)` },
+    { transform: `translate(${x}px,${y}px) rotate(${o.rot || 0}deg)` }
+  ], { duration: o.ms || 600, easing: o.easing || OUT, delay: o.delay || 0, fill: 'forwards' });
+  el._x = x; el._y = y; el._r = o.rot || 0; return a;
+}
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path class="sh" style="transform-box:fill-box;transform-origin:100% 100%" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+
+/* A number that spins up like a slot machine, with transform only. */
+function reel(str, px){
+  const row = document.createElement('div'); row.className = 'reelrow'; row.style.fontSize = px + 'px';
+  const cols = [...str].map(d => {
+    const c = document.createElement('span'); c.className = 'reel'; const s = document.createElement('div');
+    let h = ''; for (let k = 0; k < 30; k++) h += '<i>' + (k % 10) + '</i>';
+    s.innerHTML = h; c.appendChild(s); row.appendChild(c); return { s, d: +d };
+  });
+  return { el: row, run(ms){
+    cols.forEach((c, i) => {
+      const last = i === cols.length - 1, idx = (last ? 20 : 0) + c.d;
+      if (!idx) return;
+      c.s.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-idx}em)` }],
+        { duration: last ? ms : ms * .8, easing: `steps(${idx}, jump-end)`, fill: 'forwards' }).finished.catch(noop);
+    });
+  } };
+}
+
+/* ======================================================================
+   Where things are on screen. The phone must be flat (no tilt) whenever something leaves it,
+   so the bounding box of the screen maps exactly onto stage coordinates.
+====================================================================== */
+function toStage(r){
+  const sb = $('screen').getBoundingClientRect(), st = $('stage').getBoundingClientRect(), k = st.width / 1920;
+  const sx = sb.width / 390 / k, sy = sb.height / 844 / k, ox = (sb.left - st.left) / k, oy = (sb.top - st.top) / k;
+  return { x: ox + r.left * sx, y: oy + r.top * sy, w: r.width * sx, h: r.height * sy };
+}
+const center = s => ({ x: s.x + s.w / 2, y: s.y + s.h / 2 });
+const FB = (l, t, w, h) => ({ left: l, top: t, width: w, height: h, bottom: t + h });   // fallback rectangles inside the screen
+
+function point(rect){
+  const x = rect.left + Math.min(rect.width / 2, 150), y = rect.top + rect.height / 2, dot = $('tap');
+  const dx = x > 195 ? -1 : 1, dy = y > 584 ? -1 : 1;
+  dot.style.setProperty('--ex', dx * 140 + 'px'); dot.style.setProperty('--ey', dy * 180 + 'px');
+  dot.style.left = x + 'px'; dot.style.top = y + 'px';
+  dot.classList.remove('is-on'); void dot.offsetWidth; dot.classList.add('is-on');
+}
+/* A tap: the pointer on the phone, a shockwave on the stage, then (optionally) the real press. */
+async function hit(sel, o = {}){
+  const f = frames[front];
+  let r = await ask(f, { cmd: 'rect', sel }), rect = r && r.rect ? r.rect : null, real = !!rect;
+  if (real && (rect.top < 110 || rect.bottom > 740)){
+    await scrollTo(f, r.top + rect.top - 330, 900); await wait(250);
+    r = await ask(f, { cmd: 'rect', sel }); rect = r && r.rect ? r.rect : (o.fb || null); real = !!(r && r.rect);
+  }
+  if (!rect) rect = o.fb || FB(20, 400, 350, 72);
+  point(rect);
+  await wait(300);
+  const c = center(toStage(rect));
+  if (o.shock !== false) shock(c.x, c.y, { big: !!o.big, color: o.color });
+  if (o.press !== false && real) tell(f, { cmd: 'click', sel });
+  glare(); halo();
+  if (o.onHit) o.onHit(rect, c);
+  await wait(o.after == null ? 350 : o.after);
+  return rect;
+}
+/* A piece of the screen leaves the glass: it starts at the element's rectangle and flies to (x, y). */
+function emerge(node, rect, x, y, o = {}){
+  const s = toStage(rect), c = center(s), nw = node.offsetWidth, nh = node.offsetHeight;
+  const sc = Math.max(.1, Math.min(1, s.w / nw));
+  node._x = x; node._y = y; node._r = 0;
+  node.style.transformOrigin = '0 0';
+  return anim(node, [
+    { transform: `translate(${c.x - nw * sc / 2}px,${c.y - nh * sc / 2}px) scale(${sc})`, opacity: 0 },
+    { opacity: 1, offset: .12 },
+    { transform: `translate(${x}px,${y}px) scale(1)`, opacity: 1 }
+  ], { duration: o.ms || 950, easing: o.easing || 'cubic-bezier(.25,1.25,.35,1)', fill: 'forwards' });
+}
+
+/* ======================================================================
+   Stage rail: one capsule per question of the quiz on screen (ten here); the two extra questions drop in later
+====================================================================== */
+const RAIL = { items: [], n: 10 };
+const isEx = s => s === 3 || s === 9;
+function railPose(s, n){
+  if (n === 10){
+    if (isEx(s)) return { x: 285 + 114 * s, y: -170, k: .3, o: 0 };
+    const r = s < 3 ? s : s < 9 ? s - 1 : s - 2;
+    return { x: 399 + 114 * r, y: 0, k: 1, o: 1 };
+  }
+  return { x: 285 + 114 * s, y: 0, k: 1, o: 1 };
+}
+function railApply(s, n, hideReal){
+  const p = railPose(s, n), el = RAIL.items[s];
+  el.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.k})`; el.style.opacity = (hideReal && !isEx(s)) ? 0 : p.o;
+}
+function railBuild(){
+  const r = $('rail'); r.innerHTML = ''; RAIL.items = []; RAIL.n = 10;
+  for (let s = 0; s < 12; s++){ const el = document.createElement('i'); el.className = 'rc' + (isEx(s) ? ' ex' : ''); r.appendChild(el); RAIL.items.push(el); railApply(s, 10, true); }
+  r.style.opacity = 0;
+}
+function railMove(n, ms){
+  RAIL.items.forEach((el, s) => {
+    const a = railPose(s, RAIL.n), b = railPose(s, n);
+    const an = el.animate([
+      { transform: `translate(${a.x}px,${a.y}px) scale(${a.k})`, opacity: a.o },
+      { transform: `translate(${b.x}px,${b.y}px) scale(${b.k})`, opacity: b.o }
+    ], { duration: ms, delay: isEx(s) ? 180 : 0, easing: isEx(s) ? 'cubic-bezier(.3,1.7,.5,1)' : 'cubic-bezier(.3,1.3,.4,1)', fill: 'both' });
+    an.onfinish = () => { railApply(s, n); an.cancel(); };
+  });
+  RAIL.n = n;
+}
+function railFill(s){
+  const el = RAIL.items[s]; if (!el) return;
+  el.classList.add('on'); el.style.opacity = 1;
+  el.animate([{ scale: 1 }, { scale: 1.45, offset: .4 }, { scale: 1 }], { duration: 400, easing: 'ease-out' });
+}
+function railShow(on){ $('rail').animate([{ opacity: on ? 0 : 1 }, { opacity: on ? 1 : 0 }], { duration: 400, fill: 'forwards' }); }
+
+/* ======================================================================
+   Path (curriculum scene). Day labels and states follow curriculum.html?demo=progress:
+   Day 1 completed, Day 2 in progress, Days 3 to 7 locked.
+====================================================================== */
+const PATH = { x0: 200, x1: 1720, base: 640, amp: 120 };
+const py = x => PATH.base + PATH.amp * Math.sin((x - PATH.x0) / (PATH.x1 - PATH.x0) * Math.PI * 2);
+const pdy = x => PATH.amp * (Math.PI * 2 / (PATH.x1 - PATH.x0)) * Math.cos((x - PATH.x0) / (PATH.x1 - PATH.x0) * Math.PI * 2);
+const SAMPLES = 120, nodes = [], pathLen = []; let pathTotal = 0, progTotal = 0;
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const LOCKS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+(function buildPath(){
+  let d = '', px = 0, py0 = 0, dp = '';
+  const xn1 = lerp(PATH.x0, PATH.x1, 1 / 6);
+  for (let i = 0; i <= SAMPLES; i++){
+    const x = lerp(PATH.x0, PATH.x1, i / SAMPLES), y = py(x);
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    if (i) pathTotal += Math.hypot(x - px, y - py0);
+    pathLen.push(pathTotal); px = x; py0 = y;
+  }
+  px = PATH.x0; py0 = py(px); dp = 'M' + px + ' ' + py0.toFixed(1);
+  for (let i = 1; i <= 24; i++){ const x = lerp(PATH.x0, xn1, i / 24), y = py(x); dp += 'L' + x.toFixed(1) + ' ' + y.toFixed(1); progTotal += Math.hypot(x - px, y - py0); px = x; py0 = y; }
+  $('trk').setAttribute('d', d); $('prg').setAttribute('d', dp);
+  $('prg').style.strokeDasharray = progTotal; $('prg').style.strokeDashoffset = progTotal;
+  for (let n = 0; n < 7; n++){
+    const x = lerp(PATH.x0, PATH.x1, n / 6), el = document.createElement('div');
+    el.className = 'node'; el.innerHTML = (n < 2 ? '' : LOCKS) + '<span>Day ' + (n + 1) + '</span>';
+    el.style.left = x + 'px'; el.style.top = (py(x) - 330) + 'px'; el._x = x;
+    $('path').appendChild(el); nodes.push(el);
+  }
+})();
+function drawnTo(x){
+  const xn1 = lerp(PATH.x0, PATH.x1, 1 / 6), f = Math.max(0, Math.min(1, (x - PATH.x0) / (xn1 - PATH.x0)));
+  $('prg').style.strokeDashoffset = progTotal * (1 - f);
+}
+function pathReset(){
+  $('path').style.opacity = 0; $('prg').style.strokeDashoffset = progTotal;
+  nodes.forEach((n, i) => { n.className = 'node'; n.innerHTML = (i < 2 ? '' : LOCKS) + '<span>Day ' + (i + 1) + '</span>'; });
+}
+
+/* ======================================================================
+   Cleanup, reset, guards
+====================================================================== */
+function clearOver(){ $('over').innerHTML = ''; $('fx').innerHTML = ''; }
+function cleanScene(){
+  clearOver();
+  $('tap').classList.remove('is-on'); $('cam').style.willChange = '';
+  $('stage').classList.remove('on-lime');
+  const fl = $('flood'); fl.style.opacity = 0; fl.getAnimations().forEach(a => a.cancel());
+  const cn = $('count'); cn.style.display = 'none'; cn.innerHTML = '';
+  pathReset();
+}
+function cancelAnims(){
+  document.getAnimations().forEach(a => {
+    const t = a.effect && a.effect.target;
+    if (t && t.classList && t.classList.contains('pill') && a instanceof CSSAnimation) return;   // the capsules keep drifting
+    if (t && t.closest && t.closest('#top')) return;                                              // the wipe between loops keeps going
+    try { a.cancel(); } catch (e) {}
+  });
+}
+function reset(){
+  cancelAnims(); cleanScene();
+  const e = $('end'); e.style.opacity = 0; e.querySelector('.qr').classList.remove('pulse');
+  ['#end-logo', '#join-title', '#join-sub', '#outro-qr'].forEach(s => { $(s.slice(1)).style.opacity = 0; });
+  $('brand').style.opacity = 1;
+  $('cam').style.opacity = 0; camTok++; camSet(ENTER);
+  $('rail').style.opacity = 0; railBuild();
+  wordNow = ''; wordAnim = null; $('wordtxt').textContent = ''; $('wordtxt').style.opacity = 1;
+}
+async function runScene(name, fn, max, loop){
+  TOK++; mark();
+  let to;
+  try { await Promise.race([fn(), new Promise((_, rej) => { to = setTimeout(() => rej(new Error('scene timeout: ' + name)), max); })]); }
+  catch (e){
+    clearTimeout(to);
+    if (e instanceof Stop || loop !== LOOPID) return;       // skipped on purpose: the new owner of the stage cleans up
+    console.warn('scene failed, continuing:', name, e); TOK++;
+  }
+  clearTimeout(to);
+  if (loop === LOOPID) cleanScene();
+}
+
+/* ======================================================================
+   Scenes
+====================================================================== */
+let pre = {};                       // pages loading in the hidden frame while a scene plays
+const backFrame = () => frames[1 - front];
+
+/* 1. Pick a module, Today's session: the chip and then the session card leave the phone. */
+async function sceneOpen(){
+  if (!sweeping) sweep();
+  pre.found = load(backFrame(), 'home.html?course=foundations');
+
+  // The value proposition is the first thing on screen, before the phone comes in.
+  const vp = mk('blk', '<div class="h" style="font-size:148px">Your NAPLEX study plan,</div><div class="h" style="font-size:148px;color:var(--lime)">in your hand.</div><div class="k" style="font-size:76px;margin-top:54px;color:var(--lime-soft)">One clear next step, every day.</div>',
+    { left: '0', top: '0', width: '1920px', height: '1080px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' });
+  [...vp.children].forEach((el, i) => popIn(el, 520 + i * 230, 0, 90));
+  await wait(2300);
+  shock(960, 540, { big: true }); 
+  await wait(2400);
+  popOut(vp, 0, -140, 450);
+  await wait(380);
+  $('cam').style.opacity = 1;
+  await camTo(CENTER, 1100, easeBack, { lift: -10 });
+  await wait(350);
+
+  // The three modules leave the "Your learning paths" row, one after another.
+  camTo(LEFT, 1000, easeBack, { tilt: 8 }).catch(noop);
+  await wait(1050);
+  const pr = await ask(frames[front], { cmd: 'rect', sel: '#home-paths' });
+  const prect = pr && pr.rect ? pr.rect : FB(20, 240, 350, 120);
+  const mhead = mk('blk', '<div class="k">Three modules</div>', { left: '850px', top: '150px', opacity: 0 });
+  popIn(mhead, 0, 0, 40);
+  const mods = ['Foundational knowledge', 'Top drugs', 'Calculations'].map((name, i) => {
+    const m = mk('em mpill', '<span></span>', { opacity: 0 }); m.firstChild.textContent = name;
+    for (let s = 104; s > 64 && m.firstChild.offsetWidth > 840; s -= 4) m.style.fontSize = (s - 4) + 'px';
+    setTimeout(() => { if (!m.isConnected) return; emerge(m, prect, 840, 290 + i * 210, { ms: 800 }); setTimeout(() => { if (m.isConnected) shock(1320, 370 + i * 210, {}); }, 520); }, i * 260);
+    return m;
+  });
+  glare(); halo();
+  await wait(3300);
+
+  // The first tap blows the stage open and the chip becomes the headline.
+  const chipSel = '#home-course a[href*="course=foundations"]';
+  const pill = mk('em bigpill', '<span>Foundational knowledge</span>', { opacity: 0 });
+  fitBlock(pill.firstChild, 380, 150, 100);
+  const py0 = Math.round((1080 - pill.offsetHeight) / 2);
+  await hit(chipSel, { big: true, press: false, after: 0, fb: FB(30, 380, 330, 56), onHit: rect => {
+    popOut(mhead, 0, -60, 300);
+    anim(mods[0], [{ opacity: 1 }, { opacity: 0 }], { duration: 240 });
+    flyTo(mods[1], 1250, 1250, { ms: 620, rot: 14, easing: 'cubic-bezier(.6,0,.9,.4)' });
+    flyTo(mods[2], 700, 1300, { ms: 620, rot: -10, delay: 80, easing: 'cubic-bezier(.6,0,.9,.4)' });
+    emerge(pill, rect, 840, py0, { ms: 950 });
+  } });
+  await wait(1800);
+  await pre.found;
+  await swap('fade');                                   // the app switches to Foundational knowledge
+  pre.sess = load(backFrame(), 'session.html?course=foundations&day=1');
+  flyTo(pill, 840, -900, { ms: 520, rot: -6, easing: 'cubic-bezier(.6,0,.9,.4)' });
+  setWord('');
+  scrollTo(frames[front], 300, 1100).catch(noop);
+  await wait(1250);
+
+  // The session card lifts off Home and becomes the title card.
+  const card = await ask(frames[front], { cmd: 'rect', sel: '#home-today' });
+  const crect = card && card.rect ? card.rect : FB(20, 300, 350, 330);
+  const sess = mk('em sess', '<div class="ey">Today’s session is ready.</div><div class="st">Basic receptors</div><div class="ch"><span>Day 1</span><span>About 20 minutes</span><span>Daily quiz</span></div>', { opacity: 0 });
+  fitBlock(sess.querySelector('.st'), 340, 170, 110);
+  const sy = Math.round((1080 - sess.offsetHeight) / 2);
+  await hit('#home-today a.button', { press: false, after: 0, fb: FB(40, 560, 200, 54), onHit: () => emerge(sess, crect, 840, sy, { ms: 950 }) });
+  await wait(2500);
+  flyTo(sess, 840, 1200, { ms: 520, rot: 5, easing: 'cubic-bezier(.6,0,.9,.4)' });
+  await wait(520);
+}
+
+/* 2. About 20 minutes: a dial of capsules draws itself around the phone. */
+async function sceneTwenty(){
+  const CX = 1360, CY = 540, R = 468, DUR = 3800;
+  await pre.sess;
+  const ticks = [], layer = mk('blk', '', { left: '0', top: '0' });
+  for (let i = 0; i < 20; i++){
+    const t = document.createElement('div'); t.className = 'tick'; t.innerHTML = '<i></i>';
+    t.style.left = (CX - 11) + 'px'; t.style.top = (CY - 36) + 'px';
+    t.style.transform = `rotate(${i * 18}deg) translateY(${-R}px)`;
+    t.style.opacity = 0; layer.appendChild(t); ticks.push(t);
+  }
+  const orbit = document.createElement('div'); orbit.className = 'orbit'; orbit.style.left = CX + 'px'; orbit.style.top = CY + 'px'; orbit.style.opacity = 0;
+  orbit.innerHTML = `<div class="comet" style="transform:translateY(${-R}px)"></div>`; layer.appendChild(orbit);
+
+  const col = mk('col', '<div class="k">About</div><div class="rl"></div><div class="h" style="font-size:150px;margin-top:-6px">minutes</div>', { left: '110px', width: '760px' });
+  const r = reel('20', 520); col.querySelector('.rl').appendChild(r.el);
+
+  camTo(RIGHT, 1000, easeBack, { tilt: -10 }).catch(noop);
+  const sw = swap('push');
+  ticks.forEach((t, i) => anim(t, [{ opacity: 0, transform: `rotate(${i * 18}deg) translateY(${-R - 90}px) scale(.3)` }, { opacity: 1, transform: `rotate(${i * 18}deg) translateY(${-R}px) scale(1)` }], { delay: i * 22, duration: 420, easing: BACK }));
+  popIn(col, 100, -120, 0);
+  await sw;
+  pre.prep = load(backFrame(), 'quiz-prep.html?course=foundations&day=1');   // next screen loads while the dial plays
+  await wait(200);
+
+  // The comet circles once; every capsule it passes lights up; the number spins to 20.
+  orbit.style.opacity = 1;
+  r.run(DUR);
+  anim(orbit, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: DUR, easing: 'linear' });
+  ticks.forEach((t, i) => anim(t.firstChild, [{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: i * (DUR / 20) + 60 }));
+  await wait(1100);
+  scrollTo(frames[front], 560, 2200).catch(noop);
+  await wait(DUR - 1100 + 120);
+  orbit.style.opacity = 0;
+
+  // Full circle: the whole dial pulses.
+  shock(CX, CY, { big: true }); jolt(); glare(); halo();
+  ticks.forEach((t, i) => anim(t, [{ transform: `rotate(${i * 18}deg) translateY(${-R}px) scale(1)` }, { transform: `rotate(${i * 18}deg) translateY(${-R - 26}px) scale(1.5,1.15)`, offset: .4 }, { transform: `rotate(${i * 18}deg) translateY(${-R}px) scale(1)` }], { duration: 520, delay: i * 12, easing: 'ease-out', fill: 'both' }));
+  await wait(1300);
+  await hit('#quiz-bar-go', { press: false, after: 250, fb: FB(220, 740, 150, 50) });
+  // The dial is pulled back into the phone.
+  ticks.forEach((t, i) => anim(t, [{ opacity: 1, transform: `rotate(${i * 18}deg) translateY(${-R}px) scale(1)` }, { opacity: 0, transform: `rotate(${i * 18}deg) translateY(0px) scale(.2)` }], { duration: 520, delay: i * 10, easing: 'cubic-bezier(.6,0,.9,.4)' }));
+  popOut(col, -160, 0, 420);
+  await wait(600);
+}
+
+/* 3. The daily quiz, pass with 80%: the capsules of this quiz leave the phone and line up on the rail.
+   (No question count in the headline: quizzes do not all have the same number of questions.) */
+async function sceneTen(){
+  await pre.prep;
+  camTo(LEFT, 1000, easeBack, { tilt: 10 }).catch(noop);
+  await swap('push');
+  const col = mk('col', '<div class="k">Daily quiz</div><div class="rl"></div><div class="h" style="font-size:150px;margin-top:-4px">to pass</div>', { left: '900px', width: '940px' });
+  const r = reel('80', 480); col.querySelector('.rl').appendChild(r.el);
+  r.el.insertAdjacentHTML('beforeend', '<span style="font-size:.5em;line-height:1;margin:.14em 0 0 .06em;letter-spacing:-.04em;opacity:.7">%</span>');
+  popIn(col, 0, 140, 0); r.run(1500);
+  scrollTo(frames[front], 240, 1500).catch(noop);
+  await wait(2100);
+
+  // Start: ten capsules fly out of the phone and settle on the rail.
+  railShow(true);
+  let origin = { x: 560, y: 760 };
+  const f = frames[front];
+  await hit('button[type=submit]', { after: 0, fb: FB(30, 700, 330, 56), onHit: (rect, c) => { origin = c; } });
+  popOut(col, 140, 0, 420);
+  for (let i = 0; i < 10; i++){
+    const fl = document.createElement('div'); fl.className = 'flyer'; $('over').appendChild(fl);
+    const tx = railPose(i < 3 ? i : i < 8 ? i + 1 : i + 2, 10).x, ty = 998;
+    const sx = origin.x - 48 * .3, sy = origin.y - 22 * .3;
+    const slot = i < 3 ? i : i < 8 ? i + 1 : i + 2;
+    const a = fl.animate([
+      { transform: `translate(${sx}px,${sy}px) scale(.3)`, opacity: 0 },
+      { transform: `translate(${(sx + tx) / 2}px,${Math.min(sy, ty) - 180}px) scale(1.3) rotate(-14deg)`, opacity: 1, offset: .5 },
+      { transform: `translate(${tx}px,${ty}px) scale(1)`, opacity: 1 }
+    ], { duration: 820, delay: 280 + i * 85, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
+    a.onfinish = () => { fl.remove(); const el = RAIL.items[slot]; el.style.opacity = 1; el.animate([{ scale: 1.5 }, { scale: 1 }], { duration: 300, easing: 'ease-out' }); };
+  }
+  await Promise.all([waitReady(f, 'quiz', 4500), wait(1750)]);
+  await wait(250);
+  // The stage expects question 1. If the app reports anything else (stale saved data), reset it and start the quiz again.
+  const cnt = f._info && f._info.count;
+  if (cnt && !/Question\s+1(?!\d)/.test(cnt)){
+    console.warn('quiz did not open on question 1:', cnt);
+    tell(f, { cmd: 'reset' }); await wait(300);
+    await load(f, 'quiz-prep.html?course=foundations&day=1');
+    await hit('button[type=submit]', { shock: false, after: 0, fb: FB(30, 700, 330, 56) });
+    await waitReady(f, 'quiz', 4500);
+  }
+}
+
+/* 4. One question, each answer locks: the chosen answer leaves the phone and the padlock slams shut. */
+const Q1 = 'Which term describes how tightly a drug binds to its receptor?';     // the app's own Day 1, question 1
+async function sceneLock(){
+  camTo(FARR, 1000, easeBack, { tilt: -8 }).catch(noop);
+  pre.q10 = load(backFrame(), 'quiz.html?day=1&q=10');
+  await wait(1150);
+  const f = frames[front], sel = '#quiz-options label:nth-of-type(2)';
+
+  const kick1 = mk('blk', '<span class="kick">Question 1</span>', { left: '80px', top: '156px', opacity: 0 });
+  const ql = mk('blk qline', '', { left: '80px', top: '258px', opacity: 0 }); ql.textContent = Q1;
+  fitBlock(ql, 168, 72, 52);
+  const card = mk('em acard', '<div class="answer"><span class="key">B</span><span class="txt">Affinity</span><div class="padlock">' + LOCK + '</div></div>', { opacity: 0 });
+  fitLine(card.querySelector('.txt'), 580, 150, 70);
+  const CY = 470;
+  await hit(sel, { after: 0, fb: FB(20, 400, 350, 72), onHit: rect => {
+    emerge(card, rect, 80, CY, { ms: 950 });
+    popIn(kick1, 300, 0, 40); popIn(ql, 450, 0, 40);
+  } });
+  await wait(1900);
+
+  // Submit: the card locks. The padlock is the readable moment.
+  await hit('#quiz-submit', { after: 0, fb: FB(30, 760, 330, 56), onHit: () => {
+    const ans = card.firstChild, pad = ans.querySelector('.padlock');
+    ans.classList.add('locked');
+    setTimeout(() => { kick1.firstChild.textContent = 'Locked in.'; }, 360);
+    popOut(ql, 0, -30, 300);
+    pad.animate([{ opacity: 1, transform: 'scale(1.7) rotate(-10deg)' }, { opacity: 1, transform: 'scale(.94) rotate(2deg)', offset: .6 }, { opacity: 1, transform: 'scale(1) rotate(0deg)' }], { duration: 340, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+    pad.querySelector('.sh').animate([{ transform: 'rotate(-32deg) translateY(-5px)' }, { transform: 'rotate(0deg) translateY(0)' }], { duration: 240, easing: 'ease-in', fill: 'both' });
+    ans.animate([{ scale: 1 }, { scale: 1.06, offset: .45 }, { scale: 1 }], { duration: 520, easing: 'ease-out' });
+    setTimeout(() => { shock(80 + 1200 - 34 - 135, CY + 150, { big: true }); jolt(); }, 280);
+  } });
+  // A first capsule drops from the card onto the rail.
+  const fl = document.createElement('div'); fl.className = 'flyer'; $('over').appendChild(fl);
+  const a = fl.animate([{ transform: 'translate(300px,600px) scale(.3)', opacity: 0 }, { transform: 'translate(300px,640px) scale(1)', opacity: 1, offset: .2 }, { transform: `translate(${railPose(0, 10).x}px,998px) scale(1)`, opacity: 1 }], { duration: 700, delay: 500, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'both' });
+  a.onfinish = () => { fl.remove(); railFill(0); };
+  await wait(2200);
+
+  // Out: the card flies up and off the stage. It will come back.
+  popOut(kick1, 0, -60, 400);
+  await flyTo(card, 80 + 200, -520, { ms: 650, rot: -8, easing: 'cubic-bezier(.6,0,.9,.4)' }).finished.catch(noop);
+}
+
+/* 5. Two earlier questions come back (boomerang) and do not count. */
+async function sceneExtra(){
+  camTo(CENTER, 1000, easeBack, { tilt: 8 }).catch(noop);
+  const f = frames[front];
+  const num = mk('blk', '<div class="h" id="n5" style="font-size:760px;line-height:.9;color:var(--lime)">2</div>', { left: '90px', top: '170px', opacity: 0 });
+  popIn(num, 200, -140, 0);
+  const small = mk('blk', '<span class="kick" style="background:transparent;color:var(--lime-soft);padding:0">of 12</span>', { left: '100px', top: '890px', opacity: 0 });
+  popIn(small, 500, -60, 0);
+  await wait(1200);
+  const setN = n => { const el = num.querySelector('.h'); el.textContent = n; el.style.fontSize = n >= 10 ? '520px' : '760px'; el.animate([{ transform: 'scale(.82)', opacity: .3 }, { transform: 'scale(1)', opacity: 1 }], { duration: 380, easing: BACK }); };
+
+  // The right side says what the taps do: choose, submit, lock. Each word lights up with its tap.
+  const steps = mk('blk', ['Choose.', 'Submit.', 'Lock.'].map(w => '<div class="h" style="font-size:150px;margin-bottom:14px;color:var(--lime);opacity:.22">' + w + '</div>').join(''), { left: '1260px', top: '250px', opacity: 0 });
+  popIn(steps, 200, 120, 0);
+  const lit = (i, on) => steps.children[i].animate([{ opacity: on ? .22 : 1 }, { opacity: on ? 1 : .22 }], { duration: 260, fill: 'forwards' });
+  const lightAll = () => Array.from(steps.children).forEach((_, i) => lit(i, false));
+  // Question 2 and question 3: the rail fills.
+  await hit('#quiz-options label:nth-of-type(3)', { after: 150, onHit: () => lit(0, true) });
+  await hit('#quiz-submit', { after: 250, onHit: () => { railFill(1); lit(1, true); setTimeout(() => lit(2, true), 160); } });
+  setN(3); await wait(500);
+  lightAll(); await wait(300);
+  await hit('#quiz-options label:nth-of-type(1)', { after: 150, onHit: () => lit(0, true) });
+  await hit('#quiz-submit', { after: 250, onHit: () => { railFill(2); lit(1, true); setTimeout(() => lit(2, true), 160); } });
+  popOut(steps, 140, 0, 420);
+  setN(4); await wait(450);
+
+  // Question 4 is a returning one: the rail makes room and the old card comes back from off-stage.
+  railMove(12, 700);
+  const xc = mk('em xcard', '<div class="t">Extra<br>practice</div><div class="p">Two questions from earlier quizzes come back, so what you learned sticks.</div><div class="n">Doesn’t count</div>', { opacity: 0 });
+  fitBlock(xc.querySelector('.t'), 220, 104, 88);
+  const xy = Math.round((1080 - xc.offsetHeight) / 2);
+  xc._x = 1230; xc._y = xy;
+  anim(xc, [
+    { transform: 'translate(2300px,-480px) rotate(-720deg) scale(.7)', opacity: 0 },
+    { transform: 'translate(1650px,-60px) rotate(-420deg) scale(1.1)', opacity: 1, offset: .28 },
+    { transform: 'translate(1320px,420px) rotate(-170deg) scale(1.15)', opacity: 1, offset: .62 },
+    { transform: `translate(1230px,${xy}px) rotate(0deg) scale(1)`, opacity: 1 }
+  ], { duration: 1500, easing: 'cubic-bezier(.3,.6,.3,1)', fill: 'forwards' });
+  setTimeout(() => { shock(1500, xy + 160, {}); jolt(); }, 1350);
+  await wait(4200);                                     // time to read why they come back
+
+  await hit('#quiz-options label:nth-of-type(2)', { after: 150 });
+  await hit('#quiz-submit', { after: 200, onHit: () => {
+    const el = RAIL.items[3]; el.classList.add('on'); el.animate([{ scale: 1 }, { scale: 1.4, offset: .4 }, { scale: 1 }], { duration: 420 });
+    xc.animate([{ scale: 1 }, { scale: .96, offset: .4 }, { scale: 1 }], { duration: 320 });
+  } });
+  await wait(450);
+  flyTo(xc, 2000, xy + 220, { ms: 600, rot: 18, easing: 'cubic-bezier(.6,0,.9,.4)' });
+
+  // Fast forward through the rest of the quiz: the rail fills and the number runs up to 12.
+  for (let s = 4; s < 12; s++){
+    setN(s + 1);
+    if (isEx(s)){ const el = RAIL.items[s]; el.classList.add('on'); el.style.opacity = 1; } else railFill(s);
+    if (s % 2) glare();
+    await wait(135);
+  }
+  await wait(250);
+}
+
+/* 6. Finish, see your score, pass with 80%: the lime flood and the giant 90%. */
+async function sceneScore(){
+  await pre.q10;
+  // The number 12 carries over from the previous scene, so the left side never goes empty.
+  const num = mk('blk', '<div class="h" style="font-size:520px;line-height:.9;color:var(--lime)">12</div>', { left: '90px', top: '170px' });
+  const small = mk('blk', '<span class="kick" style="background:transparent;color:var(--lime-soft);padding:0">of 12</span>', { left: '100px', top: '890px' });
+  await swap('fade');
+  pre.result = load(backFrame(), 'result.html?outcome=pass');
+  camTo(RES, 900, easeBack, { tilt: -8 }).catch(noop);
+  await wait(950);
+  await hit('#quiz-submit', { press: false, big: true, after: 100, fb: FB(30, 760, 330, 56), onHit: () => {
+    num.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: .4 }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' });
+  } });   // the preview question cannot be submitted
+  RAIL.items.forEach((el, i) => anim(el, [{ scale: 1 }, { scale: 1.5, offset: .5 }, { scale: 1 }], { duration: 480, delay: i * 25, easing: 'ease-out', fill: 'none' }));
+  await wait(550);
+  anim($('rail'), [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'forwards' });
+  popOut(num, -200, 0, 420); popOut(small, -120, 0, 420);
+  await pre.result;
+  await swap('fade');
+  pre.cur = load(backFrame(), 'curriculum.html?demo=progress');
+  await wait(450);
+
+  const rr = await ask(frames[front], { cmd: 'rect', sel: '.score-ring' });
+  const ring = rr && rr.rect ? center(toStage(rr.rect)) : { x: 1450, y: 420 };
+  const fl = $('flood'); fl.style.left = (ring.x - 200) + 'px'; fl.style.top = (ring.y - 200) + 'px'; fl.style.opacity = 1;
+  $('stage').classList.add('on-lime');
+  fl.animate([{ transform: 'scale(.05)' }, { transform: 'scale(11)' }], { duration: 900, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' });
+  jolt(); halo();
+  await wait(450);
+
+  // The pass score, as large as the frame allows. The result page shows 9 of 10, which is 90%.
+  const cnt = $('count'); cnt.style.display = 'flex';
+  cnt.innerHTML = '<div class="nrow"></div><div class="cp">9 of 10 correct</div>';
+  const nr = reel('90', 600); cnt.firstChild.appendChild(nr.el);
+  cnt.firstChild.insertAdjacentHTML('beforeend', '<i class="pc">%</i>');
+  anim(cnt, [{ opacity: 0, transform: 'translateX(-200px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 600 });
+  nr.run(1700);
+  scrollTo(frames[front], 470, 1700).catch(noop);
+  await wait(1750);
+  shock(700, 520, { big: true, color: 'var(--forest)' }); jolt(); glare();
+  confetti(700, 500);
+  anim(cnt.querySelector('.cp'), [{ scale: .6, opacity: 0 }, { scale: 1.1, opacity: 1, offset: .6 }, { scale: 1, opacity: 1 }], { duration: 600, easing: 'ease-out' });
+  await wait(2300);
+
+  // 80% opens the next day: the padlock opens.
+  anim(cnt, [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(-160px)' }], { duration: 480, easing: 'ease-in', fill: 'forwards' });
+  await wait(450);
+  const nd = mk('blk', '<div style="font-size:176px;font-weight:700;letter-spacing:-.055em;line-height:.95;color:var(--forest)">80% opens</div><div style="display:flex;align-items:center;gap:30px;margin-top:-6px"><span id="d2" style="font-size:310px;font-weight:700;letter-spacing:-.06em;line-height:1;color:var(--forest)">Day 2.</span><span id="lk" style="color:var(--forest);width:210px;height:210px;display:block">' + LOCK + '</span></div>', { left: '90px', top: '250px', opacity: 0 });
+  popIn(nd, 0, -100, 60);
+  await wait(900);
+  const lk = nd.querySelector('#lk'), sh = lk.querySelector('.sh');
+  sh.style.transform = 'rotate(-32deg) translateY(-5px)';
+  sh.animate([{ transform: 'rotate(0deg) translateY(0)' }, { transform: 'rotate(-32deg) translateY(-5px)' }], { duration: 480, easing: BACK, fill: 'forwards' });
+  lk.animate([{ scale: 1 }, { scale: 1.25, offset: .35 }, { scale: 1 }], { duration: 560, easing: 'ease-out' });
+  const lr = lk.getBoundingClientRect(), st = $('stage').getBoundingClientRect(), kk = st.width / 1920;
+  shock((lr.left - st.left) / kk + 105, (lr.top - st.top) / kk + 105, { big: true, color: 'var(--forest)' });
+  jolt();
+  await wait(2000);
+
+  // The lime is drawn back into the phone.
+  popOut(nd, 0, 120, 450);
+  $('stage').classList.remove('on-lime');
+  await fl.animate([{ transform: 'scale(11)' }, { transform: 'scale(.05)' }], { duration: 850, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' }).finished.catch(noop);
+  fl.style.opacity = 0;
+  cnt.style.display = 'none';
+}
+function confetti(x, y){
+  const cols = ['#173f35', '#fbf9f4', '#e1e8b8', '#0e2f28'];
+  for (let i = 0; i < 24; i++){
+    const el = document.createElement('i'); el.className = 'cf'; el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.style.background = cols[i % cols.length];
+    $('over').appendChild(el);
+    const ang = Math.random() * Math.PI * 2, d = 500 + Math.random() * 800, rot = (Math.random() * 720 - 360);
+    const a = el.animate([
+      { transform: 'translate(0,0) rotate(0deg) scale(.4)', opacity: 1 },
+      { transform: `translate(${Math.cos(ang) * d}px,${Math.sin(ang) * d - 120}px) rotate(${rot}deg) scale(1.3)`, opacity: 1, offset: .55 },
+      { transform: `translate(${Math.cos(ang) * d * 1.15}px,${Math.sin(ang) * d + 260}px) rotate(${rot * 1.4}deg) scale(1)`, opacity: 0 }
+    ], { duration: 1500 + Math.random() * 600, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'both' });
+    a.onfinish = () => el.remove();
+  }
+}
+
+/* 7. Every answer, explained: the explanation opens out of the phone as a large panel. */
+const WHY = 'Affinity describes binding; efficacy describes the response after binding.';   // the app's own explanation for Day 1, question 1
+async function sceneExplain(){
+  camTo(LEFT, 1000, easeBack, { tilt: 8 }).catch(noop);
+  const hd = mk('blk', '<div class="h" style="font-size:124px">Every answer,<br><span style="color:var(--lime)">explained.</span></div>', { left: '880px', top: '70px', opacity: 0 });
+  popIn(hd, 150, 120, 0);
+  await wait(800);
+  const f = frames[front];
+  let body = null;
+  await hit('#review-list details[data-right="true"] summary', { after: 650, fb: FB(20, 560, 350, 64) });
+  const r = await ask(f, { cmd: 'rect', sel: '#review-list details[open] .review-item__body' });
+  body = r && r.rect ? r.rect : FB(30, 560, 330, 280);
+  const p = mk('em panel', '<span class="tg">01 · Correct</span><div class="an">Affinity</div><div class="ex"></div>', { opacity: 0 });
+  p.querySelector('.ex').textContent = WHY;
+  fitBlock(p.querySelector('.ex'), 330, 62, 48);
+  const pyy = Math.max(330, 1000 - p.offsetHeight);
+  emerge(p, body, 880, pyy, { ms: 1000 });
+  setTimeout(() => { shock(1400, pyy + 200, {}); jolt(); }, 700);
+  scrollTo(f, 470, 1500, true).catch(noop);
+  await wait(3900);
+  flyTo(p, 880, 1200, { ms: 520, rot: 4, easing: 'cubic-bezier(.6,0,.9,.4)' });
+  popOut(hd, 140, 0, 420);
+  await wait(450);
+}
+
+/* 8. The whole path, already in order: the phone rides it. */
+async function scenePath(){
+  await pre.cur;
+  const startY = py(PATH.x0) - 540, rzAt = x => Math.atan(pdy(x)) * 180 / Math.PI * .4;
+  $('path').style.opacity = 1;
+  nodes.forEach((n, i) => anim(n, [{ opacity: 0, translate: '0 -60px' }, { opacity: 1, translate: '0 0' }], { delay: 200 + i * 80, duration: 500, easing: BACK }));
+  const ct = camTo({ x: PATH.x0 - 960, y: startY, s: .6, rx: 0, ry: 0, rz: rzAt(PATH.x0) }, 1100, easeBack, { tilt: -14 });
+  await swap('fade');
+  pre.prog = load(backFrame(), 'progress.html?demo=progress');
+  await ct;
+  scrollTo(frames[front], 270, 1900).then(() => scrollTo(frames[front], 520, 1800)).catch(noop);
+  const seen = new Set();
+  $('cam').style.willChange = 'transform';
+  await tween(5400, t => {
+    const p = (1 - Math.cos(t * Math.PI)) / 2, x = lerp(PATH.x0, PATH.x1, p);
+    camSet({ x: x - 960, y: py(x) - 540, s: .6, rx: 0, ry: 14 * Math.sin(p * Math.PI * 2), rz: rzAt(x) });
+    drawnTo(x);
+    nodes.forEach((n, i) => {
+      if (seen.has(i) || x < n._x - 110) return; seen.add(i);
+      if (i === 0){ n.classList.add('done'); n.innerHTML = CHECK + '<span>Day 1</span>'; shock(n._x, py(n._x) - 330, {}); }
+      else if (i === 1){ n.classList.add('cur'); shock(n._x, py(n._x) - 330, { big: true }); jolt(); }
+      else { n.classList.add('seen'); shock(n._x, py(n._x) - 330, {}); }
+    });
+  });
+  camSet({ ry: 0 }); $('cam').style.willChange = '';
+  setWord('');
+  await wait(500);
+}
+
+/* 9. Always know where you stand: the progress figures rise out of the screen as gauges. */
+async function sceneProgress(){
+  await pre.prog;
+  camTo(pose(RIGHT, { }), 1100, easeBack, { tilt: -10 }).catch(noop);
+  await swap('fade');
+  $('path').style.opacity = 0;
+  const f = frames[front];
+  // The figures are the ones progress.html?demo=progress shows: 1 of 14 sessions, 2 attempts, 75% average.
+  const defs = [
+    { num: '1<span style="font-size:.5em;letter-spacing:-.04em">/14</span>', lab: 'Sessions<br>completed', fill: 1 / 14, x: 90 },
+    { num: '2', lab: 'Quiz<br>attempts', dots: 2, x: 420 },
+    { num: '75%', lab: 'Average<br>score', fill: .75, x: 750 }
+  ];
+  const cols = defs.map(d => {
+    const c = mk('tcol', '<div class="tnum" style="font-size:150px">' + d.num + '</div><div class="tube"><div class="tfill"></div></div><div class="tlab">' + d.lab + '</div>', { left: d.x + 'px', opacity: 0 });
+    const tube = c.querySelector('.tube');
+    if (d.dots){ for (let i = 0; i < d.dots; i++){ const dt = document.createElement('div'); dt.className = 'tdot'; dt.style.bottom = (24 + i * 84) + 'px'; tube.appendChild(dt); } }
+    return Object.assign(d, { el: c, tube });
+  });
+  await wait(250);
+  scrollTo(f, 520, 2400).catch(noop);
+  for (let i = 0; i < cols.length; i++){
+    const d = cols[i];
+    popIn(d.el, 0, 0, 160);
+    const tn = d.el.querySelector('.tnum'); fitLine(tn, 290, 150, 90);
+    if (d.fill != null) anim(d.el.querySelector('.tfill'), [{ transform: 'scaleY(0)' }, { transform: `scaleY(${d.fill})` }], { duration: 1100, delay: 200, easing: 'cubic-bezier(.2,.9,.25,1.1)' });
+    if (d.dots) d.tube.querySelectorAll('.tdot').forEach((dt, k) => anim(dt, [{ opacity: 0, transform: 'translateY(-420px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 700, delay: 250 + k * 280, easing: 'cubic-bezier(.4,1.5,.5,1)' }));
+    setTimeout(() => { shock(d.x + 150, 540, {}); }, 700);
+    await wait(900);
+  }
+  glare(); jolt();
+  await wait(2200);
+  cols.forEach((d, i) => popOut(d.el, 0, 140, 420));
+  await wait(450);
+}
+
+/* 10. End card: the QR code comes out of the phone. */
+async function sceneEnd(){
+  prepHome();                                                // the next loop's first screen loads while the card plays
+  $('brand').style.opacity = 0;
+  camTo(CENTER, 800, easeBack).catch(noop);
+  await wait(850);
+  const qr = $('outro-qr'), end = $('end');
+  end.style.opacity = 1;
+  fitEnd();
+  const sb = toStage(FB(0, 0, 390, 844)), pc = center(sb);
+  const nx = qr.offsetLeft + qr.offsetWidth / 2, ny = qr.offsetTop + qr.offsetHeight / 2;
+  qr.style.opacity = 1;
+  anim(qr, [{ transform: `translate(${pc.x - nx}px,${pc.y - ny}px) scale(.35)`, opacity: 0 }, { opacity: 1, offset: .12 }, { transform: 'translate(0,0) scale(1)', opacity: 1 }], { duration: 1000, easing: 'cubic-bezier(.25,1.3,.35,1)', fill: 'forwards' });
+  glare(); halo();
+  await wait(700);
+  shock(nx, ny, { big: true }); jolt();
+  camTo({ x: 0, y: 1250, s: .8, rx: 0, ry: 0, rz: -18 }, 1000, ease).catch(noop);   // the phone drops away
+  ['end-logo', 'join-title', 'join-sub'].forEach((id, i) => anim($(id), [{ opacity: 0, transform: 'translateY(70px)' }, { opacity: 1, transform: 'translateY(0)' }], { delay: 200 + i * 180, duration: 700, easing: OUT }));
+  await wait(1300);
+  qr.classList.add('pulse');
+  await wait(1700);
+  shock(nx, ny, { big: false });
+  await wait(1900);
+  shock(nx, ny, { big: false });
+  await wait(1700);
+  sweep();                                                  // the capsule wipes the card away and opens the next loop
+  await wait(580);
+}
+function fitEnd(){
+  const b = $('join-title'); let s = 176; b.style.fontSize = s + 'px';
+  while (s > 110 && b.offsetHeight > 2 * s * 1.05 + 4){ s -= 4; b.style.fontSize = s + 'px'; }
+}
+
+/* ======================================================================
+   Next loop's first screen, end card text, QR (logic as in the base file)
+====================================================================== */
+async function prepHome(){
+  try {
+    frames.forEach(f => tell(f, { cmd: 'reset' }));
+    try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {}
+    homeReady = false;
+    await load(backFrame(), 'home.html?course=drugs');
+    homeReady = true;
+  } catch (e) {}
+}
+// The end card's code opens the three questions on each person's phone (play.html?solo=1): name and email first,
+// then the questions and their score. It uses the phone's own connection, so this computer needs no internet.
+function endCard(){
+  try { quizDrawQR($('outro-qr'), quizSoloUrl()); } catch (e) {}
+  $('join-title').textContent = 'Try three NAPLEX questions.';
+  $('join-sub').textContent = 'Scan to play on your phone. It takes one minute.';
+}
+endCard();
+
+/* The app keeps drafts and attempts in its own localStorage (github.io origin), which this page cannot clear.
+   Before every loop the app is reset through its agent, reloaded, and checked: a clean Home has no module
+   with a progress bar. Anything else (a saved quiz, an attempt) is reset again. */
+async function isClean(frame){
+  const r = await ask(frame, { cmd: 'rect', sel: '#home-paths progress' });
+  return !(r && r.rect);
+}
+async function cleanStart(){
+  for (let k = 0; k < 3; k++){
+    await load(frames[front], 'home.html?course=drugs');
+    frames.forEach(f => tell(f, { cmd: 'reset' }));
+    await wait(350);
+    await load(frames[front], 'home.html?course=drugs');
+    if (await isClean(frames[front])) return;
+    console.warn('app state was not clean, resetting again');
+  }
+}
+
+/* ======================================================================
+   The loop
+====================================================================== */
+async function play(){
+  const my = ++LOOPID; TOK++; mark();
+  mode = 'video'; document.body.classList.remove('live', 'code'); clearTimeout(idleTimer); visible = front;
+  reset();
+  try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  if (my !== LOOPID) return;
+  const startPage = async () => {
+    if (homeReady){ homeReady = false; await swap('fade'); if (await isClean(frames[front])) return; }
+    await cleanStart();
+  };
+  await runScene('start', startPage, 20000, my);
+  if (my !== LOOPID) return;
+  pre = {};
+  const SCENES = [
+    ['open', sceneOpen, 30000], ['twenty', sceneTwenty, 30000], ['ten', sceneTen, 30000], ['lock', sceneLock, 30000],
+    ['extra', sceneExtra, 40000], ['score', sceneScore, 40000], ['explain', sceneExplain, 30000], ['path', scenePath, 30000],
+    ['progress', sceneProgress, 30000], ['end', sceneEnd, 40000]
+  ];
+  for (const [name, fn, max] of SCENES){
+    if (my !== LOOPID) return;
+    await runScene(name, fn, max, my);
+  }
+  if (my !== LOOPID) return;
+  if (++loops % 25 === 0){ location.reload(); return; }       // clear anything that leaked anyway
+  if (LOOP) play();
+}
+
+/* ======================================================================
+   Live demo: the presenter takes the phone. Quiz code: the end card, held.
+====================================================================== */
+const LIVE_COPY = {
+  home:        ["Pick a module. Today’s session is ready.", "No study plan to build. Home always points to your next step."],
+  session:     ["Study it in about 20 minutes.", "A snapshot of the essentials, references, and a place for your own notes."],
+  'quiz-prep': ["Then, the daily quiz.", "Questions on what you just studied, plus two from earlier quizzes that come back so they stick."],
+  quiz:        ["What’s your answer?", "Each answer locks when you submit. Two questions from earlier quizzes come back so they stick."],
+  result:      ["Pass with 80% and the next day opens.", "Open any question to review your answers."],
+  curriculum:  ["The whole path, already in order.", "Courses, weeks and sessions are sequenced for you."],
+  progress:    ["Always know where you stand.", "Progress by module, and every quiz attempt in one place."],
+  notes:       ["All your notes in one place.", "Search and filter every note across sessions."],
+  _:           ["NAPLEX review, one clear next step every day.", ""],
+};
+const LIVEPOSE = { x: 520, y: 0, s: 1.14, rx: 0, ry: 0, rz: 0 };
+let shown = null;
+function liveCaption(){
+  const at = frames[front]._info; if (!at) return;
+  const key = LIVE_COPY[at.page] ? at.page : '_';
+  let [title, sub] = LIVE_COPY[key];
+  if (key === 'quiz' && at.count.trim()) title = at.count.replace(' / ', ' of ').replace('/', ' of ').replace(/ +/g, ' ').trim() + '. What’s your answer?';
+  if (title + sub === shown) return;
+  shown = title + sub;
+  $('live-title').textContent = title; $('live-sub').textContent = sub;
+  fitBlock($('live-title'), 450, 112, 64);
+  [$('live-title'), $('live-sub')].forEach((el, i) => anim(el, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 450, delay: i * 90 }));
+}
+
+// Stops the loop wherever it is and clears everything the video had put on the stage.
+function stopVideo(){
+  LOOPID++; TOK++; camTok++;
+  if (paused){ paused = false; paused0 = []; const g = gates; gates = []; g.forEach(r => r()); }
+  cancelAnims(); cleanScene();
+  const e = $('end'); e.style.opacity = 0; e.querySelector('.qr').classList.remove('pulse');
+  ['end-logo', 'join-title', 'join-sub', 'outro-qr'].forEach(id => { $(id).style.opacity = 0; });
+  $('brand').style.opacity = 1; $('rail').style.opacity = 0;
+  wordNow = ''; wordAnim = null; $('wordtxt').textContent = '';
+  clearTimeout(cursorTimer); document.body.style.cursor = '';
+}
+// Hand over the screen that is showing: the presenter can go anywhere in the app from there.
+function takeover(){
+  if (mode === 'live') return;
+  stopVideo(); mode = 'live';
+  document.body.classList.remove('code'); document.body.classList.add('live');
+  front = visible;
+  const f = frames[front], other = frames[1 - front];
+  f.className = ''; f.style.zIndex = 2; f.style.opacity = '';
+  other.className = 'is-right'; other.style.zIndex = 1;
+  $('cam').style.opacity = 1;
+  camTo(LIVEPOSE, 800, easeBack).catch(noop);
+  const at = f._info;
+  if (!at || !at.page) f.src = APP + 'home.html';
+  // The video shows the last question as a still preview, which cannot be submitted. Swap it for the real quiz.
+  else if (/^quiz\.html\?.*\bq=/.test(at.path)) f.src = APP + 'quiz.html?course=foundations&day=1';
+  shown = null; liveCaption(); active();
+}
+// Back to the video. Its scenes build on each other inside the app, so it starts again from the first one.
+function resume(){ if (mode === 'video') return; sweep(); play(); }
+const go = page => { frames[front].src = APP + page; active(); };
+function startOver(){
+  frames.forEach(f => tell(f, { cmd: 'reset' }));
+  try { Object.keys(localStorage).forEach(k => { if (!k.startsWith('poc-quiz-')) localStorage.removeItem(k); }); } catch (e) {}
+  go('home.html');
+}
+// The quiz code on demand: the end card stays up until the presenter leaves it.
+function showCode(){
+  if (mode === 'code') return;
+  stopVideo(); mode = 'code'; clearTimeout(idleTimer);
+  document.body.classList.remove('live'); document.body.classList.add('code');
+  $('cam').style.opacity = 0; $('brand').style.opacity = 0;
+  endCard();
+  $('end').style.opacity = 1; fitEnd();
+  ['end-logo', 'join-title', 'join-sub', 'outro-qr'].forEach((id, i) => {
+    $(id).style.opacity = 1;
+    anim($(id), [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'translateY(0)' }], { delay: i * 120, duration: 600, fill: 'backwards' });
+  });
+  $('outro-qr').classList.add('pulse');
+}
+const DO = { resume, startOver, showCode, takeover };
+document.querySelectorAll('[data-do]').forEach(b => { b.onclick = () => DO[b.dataset.do](); });
+document.querySelectorAll('[data-go]').forEach(b => { b.onclick = () => go(b.dataset.go); });
+$('takeover').addEventListener('click', takeover);
+
+// Optional: show3.html?idle=60 goes back to the video after 60 s with nobody touching it (for an unattended screen).
+const IDLE = Number(new URLSearchParams(location.search).get('idle')) || 0;
+function active(){ clearTimeout(idleTimer); if (IDLE && mode === 'live') idleTimer = setTimeout(resume, IDLE * 1000); }
+
+/* ---------- controls ---------- */
+let paused0 = [];
+function togglePause(){
+  paused = !paused;
+  if (paused){ paused0 = document.getAnimations().filter(a => a.playState === 'running'); paused0.forEach(a => a.pause()); }
+  else { paused0.forEach(a => { try { a.play(); } catch (e) {} }); paused0 = []; const g = gates; gates = []; g.forEach(r => r()); }
+}
+const typing = t => !!t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || (t.tagName === 'INPUT' && !['radio', 'checkbox', 'button', 'submit'].includes(t.type)));
+function keys(e){
+  if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+  const k = String(e.key || '').toLowerCase(); active();
+  if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else if (k === 'h') document.body.classList.toggle('bare');
+  else if (k === 'v') mode === 'live' ? resume() : takeover();          // V switches between video and live demo
+  else if (k === 'q') mode === 'code' ? resume() : showCode();          // Q shows the quiz code, Q again goes back
+  else if (k === 'escape' && mode === 'code') resume();
+  else if (k === 'r'){ if (mode === 'live') startOver(); else if (mode === 'video'){ if (paused) togglePause(); TOK++; play(); } }
+  else if (e.code === 'Space' && mode === 'video'){ e.preventDefault(); togglePause(); }
+}
+document.addEventListener('keydown', keys);
+if (new URLSearchParams(location.search).has('bare')) document.body.classList.add('bare');
+// The mouse hides itself while the video plays; in the live demo the presenter needs it.
+let cursorTimer = 0;
+const hideCursor = () => { clearTimeout(cursorTimer); cursorTimer = setTimeout(() => { if (mode === 'video') document.body.style.cursor = 'none'; }, 3000); };
+addEventListener('mousemove', () => { document.body.style.cursor = ''; hideCursor(); });
+hideCursor();
+setInterval(() => { if (mode === 'video' && !paused && performance.now() - progressAt > 20000){ console.warn('watchdog: restarting the loop'); TOK++; play(); } }, 4000);
+
+railBuild();
+play();
+</script>
+</body>
+</html>
