@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// Phones and tablets: the stage is 1920 x 1080. Laid out at the phone's own width and shrunk with CSS, every moving
+// piece is still drawn at full size times the screen's pixel density, and the browser runs out of graphics memory
+// (iOS closes the page: "A problem repeatedly occurred"). Laid out wide and shrunk by the browser, it is drawn small.
+(function(){
+  if (!window.matchMedia || !matchMedia('(pointer:coarse)').matches) return;
+  var m = document.querySelector('meta[name=viewport]');
+  var set = function(){ m.setAttribute('content', 'width=' + (matchMedia('(orientation:portrait)').matches ? 1560 : 1920)); };
+  set(); addEventListener('orientationchange', function(){ setTimeout(set, 60); });
+})();
+</script>
 <title>PharmOfCourse · How it works (second look)</title>
 <link rel="icon" href="app/assets/favicon.svg">
 <link href="fonts/fonts.css" rel="stylesheet">

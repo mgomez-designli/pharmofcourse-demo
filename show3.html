@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+// Phones and tablets: the stage is 1920 x 1080. Laid out at the phone's own width and shrunk with CSS, every moving
+// piece is still drawn at full size times the screen's pixel density, and the browser runs out of graphics memory
+// (iOS closes the page: "A problem repeatedly occurred"). Laid out wide and shrunk by the browser, it is drawn small.
+(function(){
+  if (!window.matchMedia || !matchMedia('(pointer:coarse)').matches) return;
+  var m = document.querySelector('meta[name=viewport]');
+  var set = function(){ m.setAttribute('content', 'width=' + (matchMedia('(orientation:portrait)').matches ? 1560 : 1920)); };
+  set(); addEventListener('orientationchange', function(){ setTimeout(set, 60); });
+})();
+</script>
 <title>PharmOfCourse · Video + live demo (third look)</title>
 <link rel="icon" href="app/assets/favicon.svg">
 <link href="fonts/fonts.css" rel="stylesheet">
@@ -221,6 +232,11 @@ body.bare .tools{display:none}
 @keyframes qrpulse{0%,100%{scale:1}50%{scale:1.035}}
 
 @media (prefers-reduced-motion:reduce){.pill{animation:none}}
+/* Touch devices get a lighter stage (see LITE in the script); after an unclean exit, a bare one (SAFE). */
+.lite .pill{animation:none}
+.lite .ring,.lite .sweep{will-change:auto}
+.lite .phone{box-shadow:0 0 0 2px #2b3532,0 0 0 3px #000,0 30px 60px rgba(0,0,0,.45)}
+.safe .halo,.safe #l1,.safe #l2{display:none}
 </style>
 </head>
 <body>
@@ -285,6 +301,20 @@ body.bare .tools{display:none}
    old scene's pending waits throw Stop, so nothing from a dead scene can touch the next one.
 ====================================================================== */
 const APP = 'app/pages/';
+// LITE: phones and tablets have little graphics memory, so they skip the costliest effects (3D tilt of the phone,
+// drifting capsules, stage punches) and use fewer rings. SAFE: the page did not exit cleanly last time on this
+// device (the browser closed it), so it also drops the rings, the wipe, the glare and the confetti.
+const LITE = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+let SAFE = false;
+if (LITE){
+  try {
+    SAFE = sessionStorage.getItem('poc-alive') === '1';
+    sessionStorage.setItem('poc-alive', '1');
+    addEventListener('pagehide', () => { try { sessionStorage.removeItem('poc-alive'); } catch (e) {} });
+  } catch (e) {}
+  document.documentElement.classList.add('lite');
+  if (SAFE) document.documentElement.classList.add('safe');
+}
 const LOOP = true;
 const $ = id => document.getElementById(id);
 const frames = [$('fa'), $('fb')];
@@ -404,7 +434,7 @@ const cam = { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0 };
 let camTok = 0;
 const LYR = [[$('l1'), .05], [$('l2'), .12], [$('l3'), .28]];
 function applyCam(){
-  const t3 = Math.abs(cam.rx) > .01 || Math.abs(cam.ry) > .01;
+  const t3 = !LITE && (Math.abs(cam.rx) > .01 || Math.abs(cam.ry) > .01);
   $('cam').style.transform = (t3 ? 'perspective(2400px) ' : '') + `translate(${cam.x}px,${cam.y}px) ` +
     (t3 ? `rotateX(${cam.rx}deg) rotateY(${cam.ry}deg) ` : '') + `rotate(${cam.rz}deg) scale(${cam.s})`;
   LYR.forEach(([el, k]) => { el.style.transform = `translate(${-cam.x * k}px,${-cam.y * k}px)`; });
@@ -412,7 +442,7 @@ function applyCam(){
 function camSet(p){ Object.assign(cam, p); applyCam(); }
 function camTo(p, ms, e = easeBack, o = {}){
   const tok = ++camTok, from = Object.assign({}, cam), keys = Object.keys(p), el = $('cam');
-  el.style.willChange = 'transform';
+  if (!LITE) el.style.willChange = 'transform';
   return tween(ms, t => {
     if (tok !== camTok) return;
     keys.forEach(k => { cam[k] = lerp(from[k], p[k], (k === 's' ? easeOut : e)(t)); });
@@ -453,6 +483,7 @@ const pills = [];
   });
 })();
 function kick(x, y, power){
+  if (LITE) return;
   pills.forEach(p => {
     const dx = p._x - x, dy = p._y - y, d = Math.hypot(dx, dy) || 1;
     const m = power * Math.max(.15, 1 - d / 2000) * p._k;
@@ -465,15 +496,18 @@ function kick(x, y, power){
   });
 }
 function punch(a){
+  if (LITE) return;
   ['back', 'over'].forEach(id => $(id).animate([{ transform: 'scale(1)' }, { transform: `scale(${1 + a})`, offset: .25 }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' }));
 }
 function jolt(){ $('cam').animate([{ translate: '0 0' }, { translate: '0 10px', offset: .25 }, { translate: '0 -5px', offset: .6 }, { translate: '0 0' }], { duration: 440, easing: 'ease-out' }); }
 function glare(){
+  if (SAFE) return;
   $('glare').animate([{ transform: 'translateX(-120%)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translateX(120%)', opacity: 0 }], { duration: 800, easing: 'ease-in-out' });
 }
-function halo(){ $('halo').animate([{ opacity: .7, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.14)', offset: .3 }, { opacity: .7, transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' }); }
+function halo(){ if (SAFE) return; $('halo').animate([{ opacity: .7, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.14)', offset: .3 }, { opacity: .7, transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' }); }
 function shock(x, y, o = {}){
-  const big = !!o.big, color = o.color || 'var(--lime)', n = big ? 4 : 3;
+  if (SAFE) return;
+  const big = !!o.big, color = o.color || 'var(--lime)', n = LITE ? 2 : big ? 4 : 3;
   for (let i = 0; i < n; i++){
     const r = document.createElement('div'); r.className = 'ring';
     r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.borderColor = color;
@@ -490,6 +524,7 @@ function shock(x, y, o = {}){
 }
 /* A giant capsule that wipes across the frame: the loop opens (and closes) with it. */
 function sweep(){
+  if (SAFE){ sweeping = false; return Promise.resolve(); }
   sweeping = true;
   const s = document.createElement('div'); s.className = 'sweep'; $('top').appendChild(s);
   const a = s.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(7400px)' }], { duration: 1100, easing: 'cubic-bezier(.55,0,.35,1)', fill: 'both' });
@@ -1053,8 +1088,9 @@ async function sceneScore(){
   cnt.style.display = 'none';
 }
 function confetti(x, y){
+  if (SAFE) return;
   const cols = ['#173f35', '#fbf9f4', '#e1e8b8', '#0e2f28'];
-  for (let i = 0; i < 24; i++){
+  for (let i = 0; i < (LITE ? 10 : 24); i++){
     const el = document.createElement('i'); el.className = 'cf'; el.style.left = x + 'px'; el.style.top = y + 'px';
     el.style.background = cols[i % cols.length];
     $('over').appendChild(el);
@@ -1112,7 +1148,7 @@ async function scenePath(){
   await ct;
   scrollTo(frames[front], 270, 1900).then(() => scrollTo(frames[front], 520, 1800)).catch(noop);
   const seen = new Set();
-  $('cam').style.willChange = 'transform';
+  if (!LITE) $('cam').style.willChange = 'transform';
   await tween(5400, t => {
     const p = (1 - Math.cos(t * Math.PI)) / 2, x = lerp(PATH.x0, PATH.x1, p);
     camSet({ x: x - 960, y: py(x) - 540, s: .6, rx: 0, ry: 14 * Math.sin(p * Math.PI * 2), rz: rzAt(x) });
