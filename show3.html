@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>(function(){var v='mx3vi2jd';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+<script>(function(){var v='mx3w1lfn';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(!j.v||j.v===v)return;try{if(sessionStorage.getItem('poc-build')===j.v)return;sessionStorage.setItem('poc-build',j.v)}catch(e){}
   var u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.href)}).catch(function(){})})();</script>
 <meta charset="utf-8">
@@ -295,8 +295,8 @@ body.bare .tools{display:none}
   <div id="top"></div>
 </div></div>
 
-<script src="vendor/qrcode.js?v=mx3vi2jd"></script>
-<script src="quiz-common.js?v=mx3vi2jd"></script>
+<script src="vendor/qrcode.js?v=mx3w1lfn"></script>
+<script src="quiz-common.js?v=mx3w1lfn"></script>
 <script>
 /* ======================================================================
    Plumbing: clock, tokens, helpers
@@ -747,17 +747,15 @@ const backFrame = () => frames[1 - front];
 async function sceneOpen(){
   if (!sweeping) sweep();
   pre.found = load(backFrame(), 'home.html?course=foundations');
-  // Drawing the phone for the first time takes the browser a third of a second, and that used to happen right when
-  // it came in. So it is drawn now, in place and too faint to see, while the wipe crosses the frame; then it goes
-  // to wait below the frame.
-  if (!LITE){ $('cam').style.opacity = .01; camSet(CENTER); await wait(700); camSet(ENTER); }
+  // The phone waits below the frame, already visible there, so it rises into view. (A warm-up that drew it faintly in
+  // the middle of the frame was tried and removed: it could be seen, and it delayed the headline.)
   $('cam').style.opacity = 1;
 
   // The value proposition is the first thing on screen, before the phone comes in.
   const vp = mk('blk', '<div class="h" style="font-size:148px">Your NAPLEX study plan,</div><div class="h" style="font-size:148px;color:var(--lime)">in your hand.</div><div class="k" style="font-size:76px;margin-top:54px;color:var(--lime-soft)">One clear next step, every day.</div>',
     { left: '0', top: '0', width: '1920px', height: '1080px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' });
   [...vp.children].forEach((el, i) => popIn(el, 520 + i * 230, 0, 90));
-  await wait(LITE ? 2300 : 1600);
+  await wait(2300);
   shock(960, 540, { big: true });
   await wait(2400);
   popOut(vp, 0, -140, 450);
