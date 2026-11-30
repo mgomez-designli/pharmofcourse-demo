@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>(function(){var v='mx3w1lfn';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+<script>(function(){var v='mx3w61s2';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(!j.v||j.v===v)return;try{if(sessionStorage.getItem('poc-build')===j.v)return;sessionStorage.setItem('poc-build',j.v)}catch(e){}
   var u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.href)}).catch(function(){})})();</script>
 <meta charset="utf-8">
@@ -168,8 +168,8 @@ body.clean #bar{display:none}
 
 </div></div>
 
-<script src="vendor/qrcode.js?v=mx3w1lfn"></script>
-<script src="quiz-common.js?v=mx3w1lfn"></script>
+<script src="vendor/qrcode.js?v=mx3w61s2"></script>
+<script src="quiz-common.js?v=mx3w61s2"></script>
 <script>
 /* ------------------------------------------------------------------
    The storyboard. One entry per caption.
@@ -185,7 +185,7 @@ const APP = 'app/pages/';
 const SCENES = [
   /* --- pick a module --- */
   { title: "Pick your module.",
-    sub: "Start with Foundational knowledge or Top drugs.",
+    sub: "Start with Foundational Knowledge or Top Drugs.",
     v2: { a: "Pick your module.", b: "We planned the rest.", side: 'right', tone: 'cream' },
     page: 'home.html?course=drugs', enter: 'fade',
     actions: [['wait',2000],['click','#home-course a[href*="course=foundations"]'],['wait',1900]] },

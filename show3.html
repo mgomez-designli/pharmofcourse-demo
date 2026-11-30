@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>(function(){var v='mx3w1lfn';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+<script>(function(){var v='mx3w61s2';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(!j.v||j.v===v)return;try{if(sessionStorage.getItem('poc-build')===j.v)return;sessionStorage.setItem('poc-build',j.v)}catch(e){}
   var u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.href)}).catch(function(){})})();</script>
 <meta charset="utf-8">
@@ -295,8 +295,8 @@ body.bare .tools{display:none}
   <div id="top"></div>
 </div></div>
 
-<script src="vendor/qrcode.js?v=mx3w1lfn"></script>
-<script src="quiz-common.js?v=mx3w1lfn"></script>
+<script src="vendor/qrcode.js?v=mx3w61s2"></script>
+<script src="quiz-common.js?v=mx3w61s2"></script>
 <script>
 /* ======================================================================
    Plumbing: clock, tokens, helpers
@@ -770,7 +770,7 @@ async function sceneOpen(){
   const prect = pr && pr.rect ? pr.rect : FB(20, 240, 350, 120);
   const mhead = mk('blk', '<div class="k">Three modules</div>', { left: '850px', top: '150px', opacity: 0 });
   popIn(mhead, 0, 0, 40);
-  const mods = ['Foundational knowledge', 'Top drugs', 'Calculations'].map((name, i) => {
+  const mods = ['Foundational Knowledge', 'Top Drugs', 'Calculations'].map((name, i) => {
     const m = mk('em mpill', '<span></span>', { opacity: 0 }); m.firstChild.textContent = name;
     for (let s = 104; s > 64 && m.firstChild.offsetWidth > 840; s -= 4) m.style.fontSize = (s - 4) + 'px';
     setTimeout(() => { if (!m.isConnected) return; emerge(m, prect, 840, 290 + i * 210, { ms: 800 }); setTimeout(() => { if (m.isConnected) shock(1320, 370 + i * 210, {}); }, 520); }, i * 260);
@@ -781,7 +781,7 @@ async function sceneOpen(){
 
   // The first tap blows the stage open and the chip becomes the headline.
   const chipSel = '#home-course a[href*="course=foundations"]';
-  const pill = mk('em bigpill', '<span>Foundational knowledge</span>', { opacity: 0 });
+  const pill = mk('em bigpill', '<span>Foundational Knowledge</span>', { opacity: 0 });
   fitBlock(pill.firstChild, 380, 150, 100);
   const py0 = Math.round((1080 - pill.offsetHeight) / 2);
   await hit(chipSel, { big: true, press: false, after: 0, fb: FB(30, 380, 330, 56), onHit: rect => {
@@ -793,7 +793,7 @@ async function sceneOpen(){
   } });
   await wait(1800);
   await pre.found;
-  await swap('fade');                                   // the app switches to Foundational knowledge
+  await swap('fade');                                   // the app switches to Foundational Knowledge
   pre.sess = load(backFrame(), 'session.html?course=foundations&day=1');
   flyTo(pill, 840, -900, { ms: 520, rot: -6, easing: 'cubic-bezier(.6,0,.9,.4)' });
   setWord('');
