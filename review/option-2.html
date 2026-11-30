@@ -23,7 +23,8 @@ h2{margin:0 0 4px;font-size:21px;letter-spacing:-.01em}
 .how b{color:var(--fg);font-weight:600}
 video{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;border:1px solid var(--line)}
 .marks{position:relative;height:18px;margin:8px 0 0;border-radius:9px;background:var(--panel);border:1px solid var(--line)}
-.marks button{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;padding:0;border:0;border-radius:50%;background:var(--lime);cursor:pointer}
+.marks button{position:absolute;top:2px;width:12px;height:12px;margin-left:-6px;padding:0;border:2px solid var(--lime);border-radius:50%;background:var(--lime);cursor:pointer}
+.marks button.ok{background:transparent}
 .marks button:focus-visible,.t:focus-visible,.btn:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .box{margin:18px 0 30px;padding:18px 20px 20px;border:2px solid var(--lime);border-radius:12px;background:rgba(183,210,74,.08)}
 .pinlabel{margin:0 0 4px;color:var(--muted);font-size:14px}
@@ -51,7 +52,10 @@ ol.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-r
 .l{min-width:0;flex:1}
 .where{display:block;color:var(--muted);font-size:14px}
 .text{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
-.acts{flex:none;display:flex;gap:8px}
+.acts{flex:none;display:flex;flex-wrap:wrap;gap:8px}
+.badge{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;background:var(--lime);color:var(--ink);font-size:12.5px;font-weight:700}
+.list li.is-approved .text{color:var(--muted)}
+.list textarea{min-height:72px;margin-top:6px}
 .empty{padding:16px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:0;padding:0;list-style:none}
 .cards a{display:block;padding:22px 20px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--fg);text-decoration:none}
@@ -91,7 +95,8 @@ ol.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-r
 
   <section>
     <h2>Comments on Option 2</h2>
-    <p class="hint">From everyone reviewing this video. Click a time to see that moment.</p>
+    <p class="hint">From everyone reviewing this video. Click a time to see that moment. <span id="count"></span></p>
+    <p class="status" id="listStatus" role="status"></p>
     <p class="empty" id="empty">Loading the comments…</p>
     <ol class="list" id="comments" hidden></ol>
   </section>
@@ -119,7 +124,7 @@ ol.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-r
 </main>
 <script>
 (function(){
-  var OPTION = 2, URL = "https://githubpages-e46d3-default-rtdb.firebaseio.com" + '/videoReview/option-' + OPTION + '.json';
+  var OPTION = 2, BASE = "https://githubpages-e46d3-default-rtdb.firebaseio.com" + '/videoReview/option-' + OPTION, URL = BASE + '.json';
   var $ = function(id){ return document.getElementById(id); };
   var v = $('v'), pin = $('pin'), text = $('text'), add = $('add'), nameBox = $('name');
   var rows = [].slice.call(document.querySelectorAll('#moments li'));
@@ -144,20 +149,57 @@ ol.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-r
   // Typing pauses the video, so the second the comment is about stays on screen.
   text.addEventListener('input', function(){ if (!v.paused) v.pause(); $('addStatus').textContent = ''; });
 
-  var comments = [], drawn = null;
+  var comments = [], drawn = null, editing = null;
+  var el = function(tag, cls, words){ var e = document.createElement(tag); if (cls) e.className = cls; if (words != null) e.textContent = words; return e; };
+  var button = function(words, label, run){ var b = el('button', 'btn ghost small', words); b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = run; return b; };
+  // A change to one comment: only the fields sent are touched, the rest of the comment stays as it is.
+  var change = function(c, fields, done){
+    $('listStatus').textContent = '';
+    return fetch(BASE + '/' + encodeURIComponent(c.id) + '.json', { method: 'PATCH', body: JSON.stringify(fields) })
+      .then(function(r){ if (!r.ok) throw new Error(r.status); })
+      .then(function(){ if (done) done(); return load(); })
+      .catch(function(){ $('listStatus').textContent = 'That change was not saved. Check your internet connection and try again.'; });
+  };
   var draw = function(){
+    if (editing) return;                                    // someone is typing in the list: leave it alone
     var sig = JSON.stringify(comments) + '|' + (v.duration || 0);
     if (sig === drawn) return; drawn = sig;                 // nothing new: leave the list alone (keeps focus and scroll)
     var list = $('comments'), marks = $('marks');
     list.textContent = ''; marks.textContent = '';
     comments.forEach(function(c){
-      var li = document.createElement('li'), time = document.createElement('button'), body = document.createElement('span');
-      var where = document.createElement('span'), words = document.createElement('span');
-      time.type = 'button'; time.className = 't'; time.textContent = clock(c.t); time.onclick = function(){ jump(c.t); };
-      body.className = 'l'; where.className = 'where'; where.textContent = c.name + ' · ' + labelAt(c.t); words.className = 'text'; words.textContent = c.text;
-      body.appendChild(where); body.appendChild(words); li.appendChild(time); li.appendChild(body); list.appendChild(li);
-      if (v.duration){ var m = document.createElement('button'); m.type = 'button'; m.style.left = Math.min(100, 100 * c.t / v.duration) + '%'; m.title = clock(c.t) + ' · ' + c.name + ': ' + c.text; m.setAttribute('aria-label', 'Comment by ' + c.name + ' at ' + clock(c.t)); m.onclick = function(){ jump(c.t); }; marks.appendChild(m); }
+      var li = el('li', c.approved ? 'is-approved' : ''), time = el('button', 't', clock(c.t)), body = el('span', 'l');
+      var where = el('span', 'where', c.name + ' · ' + labelAt(c.t) + (c.edited ? ' · edited' : '')), words = el('span', 'text', c.text), acts = el('span', 'acts');
+      time.type = 'button'; time.onclick = function(){ jump(c.t); };
+      if (c.approved) where.appendChild(el('span', 'badge', 'Approved'));
+      body.appendChild(where); body.appendChild(words);
+      var at = ' the comment by ' + c.name + ' at ' + clock(c.t);
+      acts.appendChild(button(c.approved ? 'Remove approval' : 'Approve', (c.approved ? 'Remove approval from' : 'Approve') + at, function(){ change(c, { approved: !c.approved }); }));
+      acts.appendChild(button('Edit', 'Edit' + at, function(){
+        editing = c.id;
+        var box = el('textarea'); box.maxLength = 2000; box.value = c.text; box.setAttribute('aria-label', 'Edit' + at);
+        body.replaceChild(box, words); acts.textContent = '';
+        var close = function(){ editing = null; drawn = null; draw(); };
+        acts.appendChild(button('Save', 'Save the changes to' + at, function(){
+          var now = box.value.trim();
+          if (!now){ $('listStatus').textContent = 'A comment cannot be empty. Use Delete to remove it.'; box.focus(); return; }
+          if (now === c.text) return close();
+          change(c, { text: now, edited: { '.sv': 'timestamp' } }, function(){ editing = null; drawn = null; }).then(function(){ if (editing === c.id) box.focus(); });
+        }));
+        acts.appendChild(button('Cancel', 'Cancel editing' + at, close));
+        box.focus();
+      }));
+      acts.appendChild(button('Delete', 'Delete' + at, function(){
+        if (!confirm('Delete the comment by ' + c.name + ' at ' + clock(c.t) + '?')) return;
+        change(c, { deleted: true }, function(){
+          var s = $('listStatus'); s.textContent = 'Comment deleted. ';
+          s.appendChild(button('Undo', 'Bring back' + at, function(){ change(c, { deleted: false }); }));
+        });
+      }));
+      li.appendChild(time); li.appendChild(body); li.appendChild(acts); list.appendChild(li);
+      if (v.duration){ var m = el('button', c.approved ? 'ok' : ''); m.type = 'button'; m.style.left = Math.min(100, 100 * c.t / v.duration) + '%'; m.title = clock(c.t) + ' · ' + c.name + ': ' + c.text + (c.approved ? ' (approved)' : ''); m.setAttribute('aria-label', 'Comment by ' + c.name + ' at ' + clock(c.t)); m.onclick = function(){ jump(c.t); }; marks.appendChild(m); }
     });
+    var ok = comments.filter(function(c){ return c.approved; }).length;
+    $('count').textContent = comments.length ? ok + ' of ' + comments.length + ' approved.' : '';
     list.hidden = !comments.length; $('empty').hidden = !!comments.length;
     $('empty').textContent = 'No comments yet. Be the first.';
   };
@@ -165,8 +207,8 @@ ol.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-r
 
   var load = function(){
     return fetch(URL, { cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }).then(function(all){
-      comments = Object.keys(all || {}).map(function(id){ var c = all[id] || {}; return { id: id, t: +c.t || 0, text: String(c.text || ''), name: String(c.name || 'No name'), at: +c.at || 0 }; })
-        .filter(function(c){ return c.text; }).sort(function(a, b){ return a.t - b.t || a.at - b.at; });
+      comments = Object.keys(all || {}).map(function(id){ var c = all[id] || {}; return { id: id, t: +c.t || 0, text: String(c.text || ''), name: String(c.name || 'No name'), at: +c.at || 0, approved: c.approved === true, deleted: c.deleted === true, edited: +c.edited || 0 }; })
+        .filter(function(c){ return c.text && !c.deleted; }).sort(function(a, b){ return a.t - b.t || a.at - b.at; });
       draw();
     });
   };
