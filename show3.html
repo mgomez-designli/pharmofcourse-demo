@@ -38,7 +38,7 @@ html,body{word-spacing:.05em;height:100%;margin:0;background:#050f0d;overflow:hi
 #over{z-index:8;pointer-events:none}
 #top{position:absolute;inset:0;z-index:20;pointer-events:none;overflow:hidden}
 
-/* Background capsules in three depth layers. Every shockwave blasts them away. */
+/* Background capsules in three depth layers. */
 #bg{position:absolute;inset:0;pointer-events:none}
 .lyr{position:absolute;inset:0}
 .pill{position:absolute;border-radius:99px;border:5px solid var(--lime);animation:drift 9s ease-in-out infinite alternate}
@@ -346,7 +346,8 @@ function wait(ms){
 }
 const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
 const easeOut = t => 1 - Math.pow(1 - t, 3);
-const easeBack = t => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
+// Camera moves: they leave from rest (no first-frame leap), pass the target by about 2% and settle.
+const easeBack = t => { const u = Math.pow(t, 1.7) - 1; return 1 + 1.8 * u * u * u + .8 * u * u; };
 const lerp = (a, b, t) => a + (b - a) * t;
 
 function tween(ms, fn){
@@ -356,7 +357,9 @@ function tween(ms, fn){
     (function f(now){
       if (my !== TOK) return rej(new Stop());
       mark();
-      const dt = now - prev; prev = now; if (!paused) el += dt;
+      // A frame that arrives late (an app screen loading) must not turn into a leap: the move picks up where it was.
+      // A very long gap means the tab was hidden, and then it simply catches up.
+      let dt = now - prev; prev = now; if (dt > 34 && dt < 400) dt = 34; if (!paused) el += dt;
       const t = Math.min(1, el / ms);
       try { fn(t); } catch (e) { console.warn(e); }
       t < 1 ? requestAnimationFrame(f) : res();
@@ -423,7 +426,8 @@ async function swap(kind){
     nxt.className = 'is-right'; void nxt.offsetWidth;
     nxt.className = ''; nxt.style.zIndex = 2; cur.style.zIndex = 1; cur.className = 'is-left';
   } else {
-    nxt.className = 'is-hidden'; nxt.style.zIndex = 2; cur.style.zIndex = 1; void nxt.offsetWidth; nxt.className = '';
+    nxt.style.transition = 'none'; nxt.className = 'is-hidden'; nxt.style.zIndex = 2; cur.style.zIndex = 1; void nxt.offsetWidth;
+    nxt.style.transition = ''; nxt.className = '';
   }
   await wait(520);
   cur.className = 'is-right'; front = 1 - front;
@@ -431,7 +435,7 @@ async function swap(kind){
 
 /* ---------- camera: the phone is a living object. 3D is only on while it travels ---------- */
 const cam = { x: 0, y: 0, s: 1, rx: 0, ry: 0, rz: 0 };
-let camTok = 0;
+let camTok = 0, camBusy = Promise.resolve();   // camBusy: settled when the phone has stopped moving
 const LYR = [[$('l1'), .05], [$('l2'), .12], [$('l3'), .28]];
 function applyCam(){
   const t3 = !LITE && (Math.abs(cam.rx) > .01 || Math.abs(cam.ry) > .01);
@@ -441,19 +445,21 @@ function applyCam(){
 }
 function camSet(p){ Object.assign(cam, p); applyCam(); }
 function camTo(p, ms, e = easeBack, o = {}){
-  const tok = ++camTok, from = Object.assign({}, cam), keys = Object.keys(p), el = $('cam');
-  if (!LITE) el.style.willChange = 'transform';
-  return tween(ms, t => {
+  const tok = ++camTok, from = Object.assign({}, cam), keys = Object.keys(p);
+  const run = tween(ms, t => {
     if (tok !== camTok) return;
-    keys.forEach(k => { cam[k] = lerp(from[k], p[k], (k === 's' ? easeOut : e)(t)); });
-    if (o.tilt) cam.ry += o.tilt * Math.sin(Math.PI * t);
-    if (o.lift) cam.rx += o.lift * Math.sin(Math.PI * t);
+    const swing = Math.pow(Math.sin(Math.PI * t), 2);         // the tilt eases in and out as well
+    keys.forEach(k => { cam[k] = lerp(from[k], p[k], e(t)); });
+    if (o.tilt) cam.ry += o.tilt * swing;
+    if (o.lift) cam.rx += o.lift * swing;
     if (t === 1){ keys.forEach(k => { cam[k] = p[k]; }); if (!p.ry) cam.ry = 0; if (!p.rx) cam.rx = 0; }
     applyCam();
-    if (t === 1) el.style.willChange = '';
   });
+  camBusy = run.catch(noop);
+  return run;
 }
-const ENTER  = { x: 0,   y: 640, s: .72, rx: 34, ry: 0, rz: 0 };
+// The phone waits fully below the frame, so it rises into view instead of appearing at the bottom edge.
+const ENTER  = { x: 0,   y: 940, s: .8, rx: 26, ry: 0, rz: 0 };
 const CENTER = { x: 0,   y: 0,   s: 1, rx: 0, ry: 0, rz: 0 };
 const LEFT   = { x: -400, y: 0,  s: 1, rx: 0, ry: 0, rz: 0 };
 const RIGHT  = { x: 400, y: 0,   s: 1, rx: 0, ry: 0, rz: 0 };
@@ -482,46 +488,16 @@ const pills = [];
     }
   });
 })();
-function kick(x, y, power){
-  if (LITE) return;
-  pills.forEach(p => {
-    const dx = p._x - x, dy = p._y - y, d = Math.hypot(dx, dy) || 1;
-    const m = power * Math.max(.15, 1 - d / 2000) * p._k;
-    const ox = dx / d * m * 420, oy = dy / d * m * 420;
-    p.animate([
-      { transform: 'translate(0,0) rotate(0deg)' },
-      { transform: `translate(${ox}px,${oy}px) rotate(${ox * .3}deg)`, offset: .22 },
-      { transform: 'translate(0,0) rotate(0deg)' }
-    ], { duration: 2200, easing: 'cubic-bezier(.2,.7,.2,1)' });
-  });
-}
-function punch(a){
-  if (LITE) return;
-  ['back', 'over'].forEach(id => $(id).animate([{ transform: 'scale(1)' }, { transform: `scale(${1 + a})`, offset: .25 }, { transform: 'scale(1)' }], { duration: 480, easing: 'ease-out' }));
-}
-function jolt(){ $('cam').animate([{ translate: '0 0' }, { translate: '0 10px', offset: .25 }, { translate: '0 -5px', offset: .6 }, { translate: '0 0' }], { duration: 440, easing: 'ease-out' }); }
+// The waves that used to spread behind the phone on every tap are gone (Miguel, 2026-11-30: they read as jumps),
+// and with them what they set off: the capsules being blasted away, the stage punching in and the phone's bump.
+// The calls stay in the scenes so the timing of each one is unchanged.
+function jolt(){}
 function glare(){
   if (SAFE) return;
   $('glare').animate([{ transform: 'translateX(-120%)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'translateX(120%)', opacity: 0 }], { duration: 800, easing: 'ease-in-out' });
 }
 function halo(){ if (SAFE) return; $('halo').animate([{ opacity: .7, transform: 'scale(1)' }, { opacity: 1, transform: 'scale(1.14)', offset: .3 }, { opacity: .7, transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' }); }
-function shock(x, y, o = {}){
-  if (SAFE) return;
-  const big = !!o.big, color = o.color || 'var(--lime)', n = LITE ? 2 : big ? 4 : 3;
-  for (let i = 0; i < n; i++){
-    const r = document.createElement('div'); r.className = 'ring';
-    r.style.left = x + 'px'; r.style.top = y + 'px'; r.style.borderColor = color;
-    r.style.borderWidth = (big ? 9 - i * 2 : 6 - i * 1.4) + 'px';
-    $('fx').appendChild(r);
-    const a = r.animate([
-      { transform: 'scale(.05)', opacity: .95 },
-      { transform: `scale(${big ? 1 : .8})`, opacity: 0 }
-    ], { duration: big ? 1700 : 1300, delay: i * (big ? 130 : 150), easing: 'cubic-bezier(.12,.6,.25,1)', fill: 'both' });
-    a.onfinish = () => r.remove();
-  }
-  kick(x, y, big ? 1.7 : 1);
-  punch(big ? .022 : .008);
-}
+function shock(){}
 /* A giant capsule that wipes across the frame: the loop opens (and closes) with it. */
 function sweep(){
   if (SAFE){ sweeping = false; return Promise.resolve(); }
@@ -606,6 +582,7 @@ function point(rect){
 }
 /* A tap: the pointer on the phone, a shockwave on the stage, then (optionally) the real press. */
 async function hit(sel, o = {}){
+  await camBusy;
   const f = frames[front];
   let r = await ask(f, { cmd: 'rect', sel }), rect = r && r.rect ? r.rect : null, real = !!rect;
   if (real && (rect.top < 110 || rect.bottom > 740)){
@@ -721,7 +698,7 @@ function pathReset(){
 function clearOver(){ $('over').innerHTML = ''; $('fx').innerHTML = ''; }
 function cleanScene(){
   clearOver();
-  $('tap').classList.remove('is-on'); $('cam').style.willChange = '';
+  $('tap').classList.remove('is-on');
   $('stage').classList.remove('on-lime');
   const fl = $('flood'); fl.style.opacity = 0; fl.getAnimations().forEach(a => a.cancel());
   const cn = $('count'); cn.style.display = 'none'; cn.innerHTML = '';
@@ -767,28 +744,30 @@ const backFrame = () => frames[1 - front];
 async function sceneOpen(){
   if (!sweeping) sweep();
   pre.found = load(backFrame(), 'home.html?course=foundations');
+  // The phone waits below the frame, already visible there, so it rises into view. (A warm-up that drew it faintly in
+  // the middle of the frame was tried and removed: it could be seen, and it delayed the headline.)
+  $('cam').style.opacity = 1;
 
   // The value proposition is the first thing on screen, before the phone comes in.
   const vp = mk('blk', '<div class="h" style="font-size:148px">Your NAPLEX study plan,</div><div class="h" style="font-size:148px;color:var(--lime)">in your hand.</div><div class="k" style="font-size:76px;margin-top:54px;color:var(--lime-soft)">One clear next step, every day.</div>',
     { left: '0', top: '0', width: '1920px', height: '1080px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' });
   [...vp.children].forEach((el, i) => popIn(el, 520 + i * 230, 0, 90));
   await wait(2300);
-  shock(960, 540, { big: true }); 
+  shock(960, 540, { big: true });
   await wait(2400);
   popOut(vp, 0, -140, 450);
-  await wait(380);
-  $('cam').style.opacity = 1;
-  await camTo(CENTER, 1100, easeBack, { lift: -10 });
+  await wait(460);                                     // the headline is gone before the phone comes in
+  await camTo(CENTER, 1300, easeBack, { lift: -8 });
   await wait(350);
 
   // The three modules leave the "Your learning paths" row, one after another.
   camTo(LEFT, 1000, easeBack, { tilt: 8 }).catch(noop);
-  await wait(1050);
+  await wait(1050); await camBusy;
   const pr = await ask(frames[front], { cmd: 'rect', sel: '#home-paths' });
   const prect = pr && pr.rect ? pr.rect : FB(20, 240, 350, 120);
   const mhead = mk('blk', '<div class="k">Three modules</div>', { left: '850px', top: '150px', opacity: 0 });
   popIn(mhead, 0, 0, 40);
-  const mods = ['Foundational knowledge', 'Top drugs', 'Calculations'].map((name, i) => {
+  const mods = ['Foundational Knowledge', 'Top Drugs', 'Calculations'].map((name, i) => {
     const m = mk('em mpill', '<span></span>', { opacity: 0 }); m.firstChild.textContent = name;
     for (let s = 104; s > 64 && m.firstChild.offsetWidth > 840; s -= 4) m.style.fontSize = (s - 4) + 'px';
     setTimeout(() => { if (!m.isConnected) return; emerge(m, prect, 840, 290 + i * 210, { ms: 800 }); setTimeout(() => { if (m.isConnected) shock(1320, 370 + i * 210, {}); }, 520); }, i * 260);
@@ -799,7 +778,7 @@ async function sceneOpen(){
 
   // The first tap blows the stage open and the chip becomes the headline.
   const chipSel = '#home-course a[href*="course=foundations"]';
-  const pill = mk('em bigpill', '<span>Foundational knowledge</span>', { opacity: 0 });
+  const pill = mk('em bigpill', '<span>Foundational Knowledge</span>', { opacity: 0 });
   fitBlock(pill.firstChild, 380, 150, 100);
   const py0 = Math.round((1080 - pill.offsetHeight) / 2);
   await hit(chipSel, { big: true, press: false, after: 0, fb: FB(30, 380, 330, 56), onHit: rect => {
@@ -811,7 +790,7 @@ async function sceneOpen(){
   } });
   await wait(1800);
   await pre.found;
-  await swap('fade');                                   // the app switches to Foundational knowledge
+  await swap('fade');                                   // the app switches to Foundational Knowledge
   pre.sess = load(backFrame(), 'session.html?course=foundations&day=1');
   flyTo(pill, 840, -900, { ms: 520, rot: -6, easing: 'cubic-bezier(.6,0,.9,.4)' });
   setWord('');
@@ -827,7 +806,7 @@ async function sceneOpen(){
   await hit('#home-today a.button', { press: false, after: 0, fb: FB(40, 560, 200, 54), onHit: () => emerge(sess, crect, 840, sy, { ms: 950 }) });
   await wait(2500);
   flyTo(sess, 840, 1200, { ms: 520, rot: 5, easing: 'cubic-bezier(.6,0,.9,.4)' });
-  await wait(520);
+  await wait(570);
 }
 
 /* 2. About 20 minutes: a dial of capsules draws itself around the phone. */
@@ -873,7 +852,7 @@ async function sceneTwenty(){
   // The dial is pulled back into the phone.
   ticks.forEach((t, i) => anim(t, [{ opacity: 1, transform: `rotate(${i * 18}deg) translateY(${-R}px) scale(1)` }, { opacity: 0, transform: `rotate(${i * 18}deg) translateY(0px) scale(.2)` }], { duration: 520, delay: i * 10, easing: 'cubic-bezier(.6,0,.9,.4)' }));
   popOut(col, -160, 0, 420);
-  await wait(600);
+  await wait(760);
 }
 
 /* 3. The daily quiz, pass with 80%: the capsules of this quiz leave the phone and line up on the rail.
@@ -1009,7 +988,7 @@ async function sceneExtra(){
     xc.animate([{ scale: 1 }, { scale: .96, offset: .4 }, { scale: 1 }], { duration: 320 });
   } });
   await wait(450);
-  flyTo(xc, 2000, xy + 220, { ms: 600, rot: 18, easing: 'cubic-bezier(.6,0,.9,.4)' });
+  flyTo(xc, 2250, xy + 220, { ms: 600, rot: 18, easing: 'cubic-bezier(.6,0,.9,.4)' });
 
   // Fast forward through the rest of the quiz: the rail fills and the number runs up to 12.
   for (let s = 4; s < 12; s++){
@@ -1133,7 +1112,7 @@ async function sceneExplain(){
   await wait(2300);
   flyTo(p, 880, 1200, { ms: 520, rot: 4, easing: 'cubic-bezier(.6,0,.9,.4)' });
   popOut(hd, 140, 0, 420);
-  await wait(450);
+  await wait(570);
 }
 
 /* 8. The whole path, already in order: the phone rides it. */
@@ -1148,7 +1127,6 @@ async function scenePath(){
   await ct;
   scrollTo(frames[front], 270, 1900).then(() => scrollTo(frames[front], 520, 1800)).catch(noop);
   const seen = new Set();
-  if (!LITE) $('cam').style.willChange = 'transform';
   await tween(5400, t => {
     const p = (1 - Math.cos(t * Math.PI)) / 2, x = lerp(PATH.x0, PATH.x1, p);
     camSet({ x: x - 960, y: py(x) - 540, s: .6, rx: 0, ry: 14 * Math.sin(p * Math.PI * 2), rz: rzAt(x) });
@@ -1160,7 +1138,7 @@ async function scenePath(){
       else { n.classList.add('seen'); shock(n._x, py(n._x) - 330, {}); }
     });
   });
-  camSet({ ry: 0 }); $('cam').style.willChange = '';
+  camSet({ ry: 0 });
   setWord('');
   await wait(500);
 }
@@ -1206,7 +1184,7 @@ async function sceneEnd(){
   prepHome();                                                // the next loop's first screen loads while the card plays
   $('brand').style.opacity = 0;
   camTo(CENTER, 800, easeBack).catch(noop);
-  await wait(850);
+  await wait(850); await camBusy;
   const qr = $('outro-qr'), end = $('end');
   end.style.opacity = 1;
   fitEnd();
@@ -1221,11 +1199,10 @@ async function sceneEnd(){
   ['end-logo', 'join-title', 'join-sub'].forEach((id, i) => anim($(id), [{ opacity: 0, transform: 'translateY(70px)' }, { opacity: 1, transform: 'translateY(0)' }], { delay: 200 + i * 180, duration: 700, easing: OUT }));
   await wait(1300);
   qr.classList.add('pulse');
-  await wait(1700);
-  shock(nx, ny, { big: false });
-  await wait(1900);
-  shock(nx, ny, { big: false });
-  await wait(1700);
+  // The code stays up about 15 seconds, long enough to scan it at the booth with nobody presenting (Miguel,
+  // 2026-11-30). Then the video starts again by itself; Q holds the code for as long as needed.
+  await wait(7000);
+  await wait(6700);
   sweep();                                                  // the capsule wipes the card away and opens the next loop
   await wait(580);
 }
@@ -1280,6 +1257,9 @@ async function play(){
   const my = ++LOOPID; TOK++; mark();
   mode = 'video'; document.body.classList.remove('live', 'code'); clearTimeout(idleTimer); visible = front;
   reset();
+  // While the video plays the phone keeps one drawn copy that only moves. Drawing it again at the start of every
+  // move froze the picture for an instant. The live demo drops this, so the enlarged phone stays sharp.
+  $('cam').style.willChange = LITE ? '' : 'transform';
   try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   if (my !== LOOPID) return;
   const startPage = async () => {
@@ -1335,7 +1315,7 @@ function liveCaption(){
 function stopVideo(){
   LOOPID++; TOK++; camTok++;
   if (paused){ paused = false; paused0 = []; const g = gates; gates = []; g.forEach(r => r()); }
-  cancelAnims(); cleanScene();
+  cancelAnims(); cleanScene(); $('cam').style.willChange = '';
   const e = $('end'); e.style.opacity = 0; e.querySelector('.qr').classList.remove('pulse');
   ['end-logo', 'join-title', 'join-sub', 'outro-qr'].forEach(id => { $(id).style.opacity = 0; });
   $('brand').style.opacity = 1; $('rail').style.opacity = 0;

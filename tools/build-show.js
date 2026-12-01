@@ -7,7 +7,7 @@ function build(src, out){
 let h = fs.readFileSync(path.join(root, src), 'utf8');
 const rep = (a, b) => { if (!h.includes(a)) throw new Error('index.html changed, cannot find: ' + a.slice(0, 70)); h = h.replace(a, () => b); };
 
-h = h.replace(/How it works ([^)]*)/, 'Video + live demo');
+h = h.replace(/How it works \([^)]*\)/, 'Video + live demo');
 rep('<body>', '<body class="clean">');
 
 /* ---- styles ---- */
@@ -44,7 +44,7 @@ body.live .tap.is-on{animation:tap-live .55s ease-out forwards}
 
 rep('<p>NAPLEX review, one clear next step every day.</p></div>', `<p>NAPLEX review, one clear next step every day.</p>
     <div class="join"><div class="qr" id="outro-qr"></div><div><b id="join-title">Live quiz next.</b><span id="join-sub">Scan to join. Three questions, one winner.</span></div></div></div>`);
-rep('OUTRO_MS = 3200', 'OUTRO_MS = 14000');
+rep('OUTRO_MS = 3200', 'OUTRO_MS = 15000');
 
 /* ---- markup ---- */
 rep('<div class="rail" id="rail"></div>', `<div class="rail" id="rail"></div>

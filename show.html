@@ -14,7 +14,7 @@
   set(); addEventListener('orientationchange', function(){ setTimeout(set, 60); });
 })();
 </script>
-<title>PharmOfCourse · Video + live demo)</title>
+<title>PharmOfCourse · Video + live demo</title>
 <link rel="icon" href="app/assets/favicon.svg">
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
@@ -182,7 +182,7 @@ const APP = 'app/pages/';
 const SCENES = [
   /* --- pick a module --- */
   { title: "Pick your module.",
-    sub: "Start with Foundational knowledge or Top drugs.",
+    sub: "Start with Foundational Knowledge or Top Drugs.",
     v2: { a: "Pick your module.", b: "We planned the rest.", side: 'right', tone: 'cream' },
     page: 'home.html?course=drugs', enter: 'fade',
     actions: [['wait',2000],['click','#home-course a[href*="course=foundations"]'],['wait',1900]] },
@@ -252,7 +252,7 @@ const SCENES = [
     page: 'progress.html?demo=progress', enter: 'fade',
     actions: [['wait',1500],['scroll',520,2400],['wait',1500]] },
 ];
-const INTRO_MS = 5000, OUTRO_MS = 14000, LOOP = true;
+const INTRO_MS = 5000, OUTRO_MS = 15000, LOOP = true;
 const SPEED = 1.3;          // the storyboard's waits and scrolls run this much faster than written
 const EXTRA_AT = [3, 8];    // in the video the two extra questions always come 4th and 11th (random in the live demo)
 

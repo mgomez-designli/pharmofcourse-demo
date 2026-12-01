@@ -1,6 +1,10 @@
 node_modules/
 dist/
+dist-third/
 shots/
 *.log
 *.zip
 PharmOfCourse-demo-offline/
+video/
+print-review/
+dist-client/

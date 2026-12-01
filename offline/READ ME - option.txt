@@ -1,0 +1,36 @@
+PharmOfCourse demo (offline)
+============================
+
+This folder works without internet and without installing anything.
+
+HOW TO OPEN IT
+
+  1. Unzip the folder first. It does not run from inside the zip.
+  2. Double-click  OPEN THE DEMO.html
+     It opens in your browser. Use Chrome if you can.
+
+  Keep all the files together in the folder. The demo needs them.
+
+HOW TO PRESENT
+
+  The demo starts as a video that plays by itself. It ends on a card with a code,
+  stays there for about 15 seconds, and then starts again.
+
+  Click the phone       Take over. The app on the phone now answers to your mouse.
+  "Back to video"       Returns to the video.
+
+  Keys:   V  switch between video and live demo
+          R  start over
+          F  full screen
+          H  hide or show the buttons
+
+  Answers, scores and progress are real while you are in the live demo.
+  Going back to the video starts the app again as a new student.
+
+THE THREE-QUESTION QUIZ
+
+  The video ends on a card with a code. People scan it with their phone, enter their
+  name and email, answer three questions and get a score.
+
+  This computer does not need internet for that. Each person's phone does: the quiz
+  opens from the web, on their own mobile data.

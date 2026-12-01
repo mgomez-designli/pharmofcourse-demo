@@ -140,12 +140,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #285a
       <div class="score-ring" id="f-ring"><div><strong id="f-place"></strong><span id="f-place-label">Your place</span></div></div>
       <div class="score-facts"><div><b id="f-score"></b>Points</div></div>
     </div>
-    <div class="surface card lime" id="d-card">
-      <h2 id="d-title">Want a discount on the app?</h2>
-      <p id="d-text">Say yes and PharmOfCourse will email it to you.</p>
-      <button class="button" type="button" id="d-yes">Yes, send me the discount</button>
-    </div>
-    <a class="button outline" id="app-link" hidden>Get the app<svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a>
+    <a class="button" id="app-link" hidden>Learn more<svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></a>
   </section>
 </main>
 </div>
@@ -194,17 +189,17 @@ function connect(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden && room && !solo && !isOpen()) { attempt++; connect(); } });   // phone woke up
 
 /* ---------- without a big screen: the same quiz, played on this phone ---------- */
-const game = { qi: -1, score: 0, correct: 0, ans: null, last: null, t0: 0, timer: 0, wants: false };
+const game = { qi: -1, score: 0, correct: 0, ans: null, last: null, t0: 0, timer: 0 };
 function soloState(phase){
   const q = QUESTIONS[game.qi], asking = phase !== 'final';
   return { solo: true, phase, n: game.qi + 1, total: QUESTIONS.length, name: me.name, count: 1,
     q: asking ? { text: q.text, options: q.options } : null, left: QUESTION_MS, ms: QUESTION_MS,
     answered: game.ans, right: phase === 'reveal' ? q.right : null, why: phase === 'reveal' ? q.why : null,
-    last: game.last, score: game.score, correct: game.correct, place: 1, wants: game.wants };
+    last: game.last, score: game.score, correct: game.correct, place: 1 };
 }
 function soloStart(){
   solo = true; attempt++; try { if (peer) peer.destroy(); } catch (e) {} conn = null; $('net').textContent = '';
-  Object.assign(game, { qi: -1, score: 0, correct: 0, wants: false });
+  Object.assign(game, { qi: -1, score: 0, correct: 0 });
   soloNext();
 }
 function soloNext(){
@@ -223,7 +218,7 @@ function soloReveal(){
   onState(soloState('reveal'));
 }
 // Sends this player to the list, when a destination is set in quiz-common.js.
-function lead(){ if (me && me.email) quizSaveLead({ name: me.name, email: me.email, mode: solo ? 'solo' : 'live', score: state ? state.score : null, correct: solo ? game.correct : null, wants: solo ? game.wants : !!(state && state.wants) }); }
+function lead(){ if (me && me.email) quizSaveLead({ name: me.name, email: me.email, mode: solo ? 'solo' : 'live', score: state ? state.score : null, correct: solo ? game.correct : null }); }
 
 /* ---------- one state, whoever it comes from ---------- */
 function onState(m){
@@ -299,10 +294,6 @@ function render(){
   $('f-place-label').textContent = s.solo ? 'correct' : 'your place';
   $('f-place').textContent = s.solo ? s.correct + ' of ' + s.total : s.place + ' of ' + s.count;
   $('f-score').textContent = Number(s.score).toLocaleString('en-US');
-  $('d-card').hidden = !me.email;
-  $('d-yes').hidden = s.wants; $('d-yes').disabled = false;
-  $('d-title').textContent = s.wants ? 'Done. Your discount is on its way.' : 'Want a discount on the app?';
-  $('d-text').textContent = s.wants ? 'PharmOfCourse will email it to ' + me.email + '.' : 'Say yes and PharmOfCourse will email it to you.';
   if (QUIZ_APP_URL){ $('app-link').hidden = false; $('app-link').href = QUIZ_APP_URL; }
 }
 (function tick(){
@@ -336,10 +327,6 @@ function submitAnswer(){
   if (state.solo){ game.ans = sel; soloReveal(); } else { say({ t: 'answer', n: state.n, c: sel }); render(); }
 }
 $('q-next').onclick = () => { if (state && state.phase === 'reveal') soloNext(); else submitAnswer(); };
-$('d-yes').onclick = () => {
-  $('d-yes').disabled = true;
-  if (state.solo){ game.wants = true; lead(); onState(soloState('final')); } else { say({ t: 'discount' }); state.wants = true; lead(); }
-};
 
 if (me){ $('name').value = me.name; $('email').value = me.email || ''; me = null; }   // returning player: details prefilled, one tap to join
 render();

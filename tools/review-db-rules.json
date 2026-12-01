@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "videoReview": {
+      ".read": true,
+      "$option": {
+        ".validate": "$option.matches(/^option-[123]$/)",
+        "$id": {
+          ".write": "newData.exists()",
+          ".validate": "newData.hasChildren(['t', 'text', 'name', 'at'])",
+          "t": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 600 && (!data.exists() || newData.val() == data.val())" },
+          "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 2000" },
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60 && (!data.exists() || newData.val() == data.val())" },
+          "at": { ".validate": "data.exists() ? newData.val() == data.val() : newData.val() == now" },
+          "approved": { ".validate": "newData.isBoolean()" },
+          "deleted": { ".validate": "newData.isBoolean()" },
+          "edited": { ".validate": "newData.val() == now || newData.val() == data.val()" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

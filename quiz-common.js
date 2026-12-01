@@ -58,7 +58,7 @@ const quizPoints = (ok, ms) => ok ? 500 + Math.round(500 * (1 - Math.min(ms, QUE
 ------------------------------------------------------------------- */
 const QUIZ_POSTHOG_KEY = 'phc_CRXUHbrYubFbB3Fdk84bF2s2vAkkWtYCAtB3WxR2eJ2x';   // the landing page's public PostHog token
 const QUIZ_POSTHOG_HOST = 'https://us.i.posthog.com';
-// "Get the app" on the last phone screen. Empty = the button is not shown.
+// "Learn more" on the last phone screen (it opens the landing page). Empty = the button is not shown.
 const QUIZ_APP_URL = 'https://www.pharmofcourse.com/?utm_source=conference&utm_medium=quiz';
 
 function quizSaveLead(lead){
@@ -66,7 +66,7 @@ function quizSaveLead(lead){
   const email = String(lead.email).trim().toLowerCase();
   const body = JSON.stringify({ api_key: QUIZ_POSTHOG_KEY, event: 'conference_quiz_played', distinct_id: email,
     properties: { email, name: lead.name, source: 'conference_quiz', mode: lead.mode, score: lead.score, correct: lead.correct,
-      wants_discount: !!lead.wants, $set: { email, name: lead.name } } });
+      $set: { email, name: lead.name } } });
   try { fetch(QUIZ_POSTHOG_HOST + '/capture/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}); } catch (e) {}
   return true;
 }

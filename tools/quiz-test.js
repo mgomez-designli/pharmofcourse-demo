@@ -49,8 +49,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await tv.waitForFunction(() => phase === 'final', { timeout: 15000 }); await sleep(600);
   console.log('winner on screen:', await tv.$eval('#w-name', e => e.textContent), await tv.$eval('#w-score', e => e.textContent), '|', await tv.$$eval('#board div', a => a.map(e => e.textContent)));
   for (const ph of phones) console.log(ph.name, 'sees:', await ph.p.$eval('#f-title', e => e.textContent), await ph.p.$eval('#f-place', e => e.textContent));
-  await phones[1].p.click('#d-yes'); await sleep(1200);
-  console.log('Luis after asking for the discount:', await phones[1].p.$eval('#d-title', e => e.textContent), await phones[1].p.$eval('#d-text', e => e.textContent));
+  console.log('Luis, last button:', await phones[1].p.$eval('#app-link', e => e.textContent.trim() + ' -> ' + e.href), '| discount on the page:', await phones[1].p.evaluate(() => /discount/i.test(document.body.innerText)));
   await tv.screenshot({ path: 'shots/quiz-final.png' }); await phones[1].p.screenshot({ path: 'shots/quiz-phone-final.png' });
   console.log('saved on the big screen computer:', await tv.evaluate(() => Object.values(leads())));
 

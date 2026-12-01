@@ -154,6 +154,9 @@
     ['Correct answers and explanations unlock on a passed attempt.', 'Correct answers unlock on a passed attempt.'],
     ['Pass this quiz to reveal the correct answer and explanation.', 'Pass this quiz to reveal the correct answer.'],
     ['Your answers, explained', 'Your answers'],
+    // Module names are written with capitals (Miguel, 2026-11-30); the prototype has them in sentence case.
+    ['Foundational knowledge', 'Foundational Knowledge'],
+    ['Top drugs', 'Top Drugs'],
   ];
   var st = document.createElement('style');
   st.textContent = '.review-item__body>p.small:not(.review-locked){display:none!important}body[data-page="result"] p.caption{display:none!important}';

@@ -10,7 +10,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   page.on('pageerror', e => errors.push(String(e))); page.on('console', m => { if (/scene failed|watchdog/.test(m.text())) errors.push(m.text()); });
   await page.setRequestInterception(true);
   page.on('request', r => { if (r.url().startsWith('file:') || r.url().startsWith('data:')) r.continue(); else { outside.push(r.url().slice(0, 80)); r.abort(); } });
-  await page.goto(pathToFileURL(path.resolve(__dirname, '..', 'dist', 'OPEN THE DEMO - third look.html')).href, { waitUntil: 'load' });
+  await page.goto(pathToFileURL(path.resolve(__dirname, '..', process.env.DIR || 'dist', process.env.DIR ? 'OPEN THE DEMO.html' : 'OPEN THE DEMO - third look.html')).href, { waitUntil: 'load' });
   await sleep(3200); await page.screenshot({ path: 'shots/file3-value.png' });
   const state = () => page.evaluate(() => ({ mode, screen: frames[front]._info ? frames[front]._info.path : '(no report)', over: document.getElementById('over').textContent.slice(0, 40) }));
   console.log('opened:', decodeURI(page.url()).replace(/.*[\/]/, ''));
