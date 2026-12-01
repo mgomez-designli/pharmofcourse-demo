@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>(function(){var v='mx3w61s2';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+<script>(function(){var v='mx4zuqb6';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(!j.v||j.v===v)return;try{if(sessionStorage.getItem('poc-build')===j.v)return;sessionStorage.setItem('poc-build',j.v)}catch(e){}
   var u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.href)}).catch(function(){})})();</script>
 <meta charset="utf-8">
@@ -148,8 +148,8 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #285a
 </main>
 </div>
 
-<script src="vendor/peerjs.min.js?v=mx3w61s2"></script>
-<script src="quiz-common.js?v=mx3w61s2"></script>
+<script src="vendor/peerjs.min.js?v=mx4zuqb6"></script>
+<script src="quiz-common.js?v=mx4zuqb6"></script>
 <script>
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -215,13 +215,13 @@ function soloNext(){
 function soloReveal(){
   clearTimeout(game.timer);
   if (game.ans === null && sel !== null) game.ans = picked = sel;   // time ran out with an answer chosen: it counts
-  const ok = game.ans === QUESTIONS[game.qi].right, pts = quizPoints(ok, Date.now() - game.t0);
-  game.score += pts; if (ok) game.correct++;
+  const ok = game.ans === QUESTIONS[game.qi].right, pts = 0;   // played alone there are no points, only right or wrong
+  if (ok) game.correct++;
   game.last = { ok, pts, answered: game.ans !== null };
   onState(soloState('reveal'));
 }
 // Sends this player to the list, when a destination is set in quiz-common.js.
-function lead(){ if (me && me.email) quizSaveLead({ name: me.name, email: me.email, mode: solo ? 'solo' : 'live', score: state ? state.score : null, correct: solo ? game.correct : null }); }
+function lead(){ if (me && me.email) quizSaveLead({ name: me.name, email: me.email, mode: solo ? 'solo' : 'live', score: state && !solo ? state.score : null, correct: solo ? game.correct : null }); }
 
 /* ---------- one state, whoever it comes from ---------- */
 function onState(m){
@@ -281,9 +281,9 @@ function render(){
     });
     const note = $('q-note'); $('q-foot').classList.toggle('is-result', shown);
     $('q-foot').firstElementChild.style.display = shown ? 'none' : '';
-    if (shown) note.textContent = (s.last && s.last.ok ? 'Correct. +' + s.last.pts + ' points. ' : s.last && s.last.answered ? 'Not this time. ' : 'No answer in time. ') + s.why + (s.solo ? '' : ' You are in place ' + s.place + ' of ' + s.count + '.');
+    if (shown) note.textContent = (s.last && s.last.ok ? (s.solo ? 'Correct. ' : 'Correct. +' + s.last.pts + ' points. ') : s.last && s.last.answered ? 'Not this time. ' : 'No answer in time. ') + s.why + (s.solo ? '' : ' You are in place ' + s.place + ' of ' + s.count + '.');
     else if (locked) note.textContent = 'Answer locked. Watch the big screen.';
-    else note.textContent = 'Your answer locks on submit. The faster you answer, the more points.';
+    else note.textContent = s.solo ? 'Your answer locks on submit.' : 'Your answer locks on submit. The faster you answer, the more points.';
     const btn = $('q-next');
     if (shown){ btn.hidden = !s.solo; btn.disabled = false; btn.innerHTML = (s.n < s.total ? 'Next question' : 'See my score') + ARROW; }
     else { btn.hidden = false; btn.disabled = locked || sel === null; btn.innerHTML = locked ? 'Answer locked' : 'Submit &amp; continue' + ARROW; }
@@ -296,7 +296,7 @@ function render(){
   $('f-title').textContent = won ? 'You won, ' + s.name + '.' : s.solo ? 'Nice work, ' + s.name + '.' : 'Well played, ' + s.name + '.';
   $('f-place-label').textContent = s.solo ? 'correct' : 'your place';
   $('f-place').textContent = s.solo ? s.correct + ' of ' + s.total : s.place + ' of ' + s.count;
-  $('f-score').textContent = Number(s.score).toLocaleString('en-US');
+  $('f-score').textContent = Number(s.score).toLocaleString('en-US'); $('f-score').closest('.score-facts').hidden = !!s.solo;
   if (QUIZ_APP_URL){ $('app-link').hidden = false; $('app-link').href = QUIZ_APP_URL; }
 }
 (function tick(){
