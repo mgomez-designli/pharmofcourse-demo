@@ -33,19 +33,20 @@ function quizDrawQR(el, text){
 }
 
 /* ------------------------------------------------------------------
-   The questions. Sample calculations, to be replaced with the real ones.
+   The questions: two from Top Drugs and one from Calculations (Miguel, 2026-12-01). They are still samples
+   written by us; the clients are to send the three they want.
    `right` is the position of the correct option, starting at 0.
 ------------------------------------------------------------------- */
 const QUESTIONS = [
-  { text: "A patient weighs 176 lb. The order is 5 mg/kg/day in two equally divided doses. How many milligrams is each dose?",
-    options: ["200 mg", "400 mg", "440 mg", "880 mg"], right: 0,
-    why: "176 lb ÷ 2.2 = 80 kg. 80 kg × 5 mg/kg = 400 mg a day, split in two." },
-  { text: "How many grams of dextrose are in 500 mL of D5W?",
-    options: ["5 g", "25 g", "50 g", "250 g"], right: 1,
-    why: "D5W is 5 g per 100 mL. 5 g × 5 = 25 g." },
-  { text: "An IV infusion runs at 125 mL per hour. How many liters infuse in 24 hours?",
-    options: ["1.25 L", "2.5 L", "3 L", "12.5 L"], right: 2,
-    why: "125 mL × 24 hours = 3,000 mL, which is 3 L." },
+  { text: "Which of these medications is an ACE inhibitor?",
+    options: ["Losartan", "Lisinopril", "Amlodipine", "Metoprolol"], right: 1,
+    why: "Lisinopril is an ACE inhibitor. Losartan is an ARB, amlodipine is a calcium channel blocker, and metoprolol is a beta blocker." },
+  { text: "What is the brand name of atorvastatin?",
+    options: ["Zocor", "Crestor", "Pravachol", "Lipitor"], right: 3,
+    why: "Atorvastatin is Lipitor. Zocor is simvastatin, Crestor is rosuvastatin, and Pravachol is pravastatin." },
+  { text: "A prescription reads: take 1 tablet twice a day for 30 days. How many tablets should be dispensed?",
+    options: ["30 tablets", "45 tablets", "60 tablets", "90 tablets"], right: 2,
+    why: "1 tablet × 2 times a day = 2 tablets a day. 2 × 30 days = 60 tablets." },
 ];
 const QUESTION_MS = 20000;
 // Points for one answer: 500 for being right, plus up to 500 for speed.

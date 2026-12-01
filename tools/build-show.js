@@ -48,7 +48,7 @@ rep('OUTRO_MS = 3200', 'OUTRO_MS = 15000');
 
 /* ---- markup ---- */
 rep('<div class="rail" id="rail"></div>', `<div class="rail" id="rail"></div>
-  <div class="hint">Click the phone to take over · <b>V</b> returns to the video · <b>Q</b> opens the live quiz</div>
+  <div class="hint">Click the phone to take over · <b>V</b> returns to the video · <b>Q</b> shows the quiz code</div>
   <div class="tools" id="tools">
     <button type="button" class="primary" id="resume">▶ Back to video</button>
     <span class="sep"></span>
@@ -59,7 +59,7 @@ rep('<div class="rail" id="rail"></div>', `<div class="rail" id="rail"></div>
     <button type="button" data-go="progress.html">Progress</button>
     <span class="sep"></span>
     <button type="button" id="startover">Start over</button>
-    <button type="button" id="openquiz">Live quiz</button>
+    <button type="button" id="openquiz">Quiz code</button>
   </div>`);
 rep('<div class="tap" id="tap"></div>', '<div class="tap" id="tap"></div>\n    <div class="takeover" id="takeover" title="Click to take over"></div>');
 h = h.replace(/<div id="bar">[\s\S]*?<\/div>\n\n<script>/, `<script src="vendor/qrcode.js"></script>
@@ -151,14 +151,24 @@ function keys(e){
   else if (k === 'h') document.body.classList.toggle('bare');
   else if (k === 'v') mode === 'live' ? resume() : takeover();        // V switches between video and live
   else if (k === 'r') mode === 'live' ? startOver() : play(0);
-  else if (k === 'q') location.href = 'quiz.html';
+  else if (k === 'q') holdCode();
   else if (e.code === 'Space' && mode === 'video'){ e.preventDefault(); toggle(); }
 }
 document.addEventListener('keydown', keys);
 $('takeover').addEventListener('click', takeover);
 $('resume').onclick = resume;
 $('startover').onclick = startOver;
-$('openquiz').onclick = () => { location.href = 'quiz.html'; };
+$('openquiz').onclick = holdCode;
+// Q (or the "Quiz code" button) keeps the end card with the code on the screen for as long as needed; Q again
+// starts the video over. The game is always the play-alone one, as in the third look: phones open it from the
+// web and nothing links them to this computer (Miguel, 2026-12-01).
+let heldRun = -1;
+function holdCode(){
+  if (heldRun === runId){ play(0); return; }
+  heldRun = ++runId; mode = 'video'; paused = false; clearTimeout(idleTimer);
+  document.body.classList.remove('live');
+  $('intro').classList.remove('is-on'); $('tap').classList.remove('is-on'); $('copy').classList.add('is-out'); $('outro').classList.add('is-on');
+}
 // The end card's code. With internet on this computer it joins the live quiz on this screen. Without it (or with
 // show.html?solo) it opens the same three questions on each phone, which uses its own connection.
 function endCard(live){
@@ -188,7 +198,9 @@ if (new URLSearchParams(location.search).has('bare')) document.body.classList.ad
 // `idleTimer` is used inside play(), so declare it with the other state.
 rep("let sceneNow = 0;", "let idleTimer = 0;\nlet sceneNow = 0;");
 
-fs.writeFileSync(path.join(root, out + '.html'), h);
+// The delivered page always ends on the play-alone quiz. The -live page (code that joins a quiz run from this
+// screen) is kept for reference only; nothing links to it.
+fs.writeFileSync(path.join(root, out + '.html'), h.replace("const QUIZ_MODE = 'auto';", "const QUIZ_MODE = 'solo';"));
 // The same page with the end card pinned: one address always ends on the live quiz, the other on the play-alone quiz.
 for (const mode of ['live', 'solo']) {
   if (!h.includes("const QUIZ_MODE = 'auto';")) throw new Error('QUIZ_MODE marker missing');

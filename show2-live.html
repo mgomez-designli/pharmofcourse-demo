@@ -212,7 +212,7 @@ body.clean #bar{display:none}
     <p class="sub" id="sub"></p>
   </div></div>
   <div class="rail" id="rail"></div>
-  <div class="hint">Click the phone to take over · <b>V</b> returns to the video · <b>Q</b> opens the live quiz</div>
+  <div class="hint">Click the phone to take over · <b>V</b> returns to the video · <b>Q</b> shows the quiz code</div>
   <div class="tools" id="tools">
     <button type="button" class="primary" id="resume">▶ Back to video</button>
     <span class="sep"></span>
@@ -223,7 +223,7 @@ body.clean #bar{display:none}
     <button type="button" data-go="progress.html">Progress</button>
     <span class="sep"></span>
     <button type="button" id="startover">Start over</button>
-    <button type="button" id="openquiz">Live quiz</button>
+    <button type="button" id="openquiz">Quiz code</button>
   </div>
 
   <div class="phone-wrap" id="phone"><div class="badge" id="badge"></div><div class="phone"><div class="screen" id="screen">
@@ -616,14 +616,24 @@ function keys(e){
   else if (k === 'h') document.body.classList.toggle('bare');
   else if (k === 'v') mode === 'live' ? resume() : takeover();        // V switches between video and live
   else if (k === 'r') mode === 'live' ? startOver() : play(0);
-  else if (k === 'q') location.href = 'quiz.html';
+  else if (k === 'q') holdCode();
   else if (e.code === 'Space' && mode === 'video'){ e.preventDefault(); toggle(); }
 }
 document.addEventListener('keydown', keys);
 $('takeover').addEventListener('click', takeover);
 $('resume').onclick = resume;
 $('startover').onclick = startOver;
-$('openquiz').onclick = () => { location.href = 'quiz.html'; };
+$('openquiz').onclick = holdCode;
+// Q (or the "Quiz code" button) keeps the end card with the code on the screen for as long as needed; Q again
+// starts the video over. The game is always the play-alone one, as in the third look: phones open it from the
+// web and nothing links them to this computer (Miguel, 2026-12-01).
+let heldRun = -1;
+function holdCode(){
+  if (heldRun === runId){ play(0); return; }
+  heldRun = ++runId; mode = 'video'; paused = false; clearTimeout(idleTimer);
+  document.body.classList.remove('live');
+  $('intro').classList.remove('is-on'); $('tap').classList.remove('is-on'); $('copy').classList.add('is-out'); $('outro').classList.add('is-on');
+}
 // The end card's code. With internet on this computer it joins the live quiz on this screen. Without it (or with
 // show.html?solo) it opens the same three questions on each phone, which uses its own connection.
 function endCard(live){

@@ -18,8 +18,10 @@ HOW TO PRESENT
 
   Click the phone       Take over. The app on the phone now answers to your mouse.
   "Back to video"       Returns to the video.
+  "Quiz code"           Keeps the code for the three-question quiz on the screen.
 
   Keys:   V  switch between video and live demo
+          Q  show the quiz code (Q again starts the video)
           R  start over
           F  full screen
           H  hide or show the buttons

@@ -28,7 +28,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   }
   await sleep(300);
   console.log('end:', await p.$eval('#f-title', e => e.textContent), '|', await p.$eval('#f-place', e => e.textContent), await p.$eval('#f-place-label', e => e.textContent),
-    '|', await p.$eval('#f-score', e => e.textContent), 'points | last button:', await p.$eval('#app-link', e => e.hidden ? '(hidden)' : e.textContent.trim() + ' -> ' + e.href), '| discount on the page:', await p.evaluate(() => /discount/i.test(document.body.innerText)));
+    '| points shown:', await p.$eval('.score-facts', e => !e.hidden), '| last button:', await p.$eval('#app-link', e => e.hidden ? '(hidden)' : e.textContent.trim() + ' -> ' + e.href), '| discount on the page:', await p.evaluate(() => /discount/i.test(document.body.innerText)));
   await p.screenshot({ path: 'shots/solo-final.png' });
 
   // The end card of the video: live code with internet, play-alone code without.
