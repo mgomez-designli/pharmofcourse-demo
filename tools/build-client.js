@@ -2,6 +2,7 @@
 // "OPEN THE DEMO.html" (Miguel, 2026-11-30: one zip for each option, not one zip with the three inside).
 // Run tools/build-dist.js first: it takes its files from dist/.
 //   node tools/build-client.js
+//   node tools/build-client.js --no-downloads   builds them without touching the copies in Downloads
 // Options are numbered as the clients see them on the review platform:
 //   Option 1 = third look (show3.html) · Option 2 = second look (show2-solo.html) · Option 3 = first look (show-solo.html).
 // For looks one and two the page is the one whose end card is always the play-alone quiz, like Option 1, so the
@@ -35,6 +36,6 @@ for (const o of OPTIONS) {
   fs.writeFileSync(path.join(out, 'READ ME.txt'), fs.readFileSync(path.join(root, 'offline', o.readme), 'utf8').replace(/\r?\n/g, '\r\n'));
   const name = `PharmOfCourse-demo - Option ${o.n}.zip`, zip = path.join(base, name);
   execFileSync('powershell', ['-NoProfile', '-Command', `Compress-Archive -Path '${out}\\*' -DestinationPath '${zip}'`], { stdio: 'pipe' });
-  if (fs.existsSync(down)) fs.copyFileSync(zip, path.join(down, name));
+  if (!process.argv.includes('--no-downloads') && fs.existsSync(down)) fs.copyFileSync(zip, path.join(down, name));
   console.log(`${name}: ${(fs.statSync(zip).size / 1048576).toFixed(1)} MB, opens ${o.page}`);
 }
