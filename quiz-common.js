@@ -14,14 +14,14 @@ function quizRoom(){
   return r;
 }
 
-// Phones cannot open a page that lives on this computer. When the big screen runs from the offline folder or a
-// local preview, the code sends phones to the published site instead (the big screen still needs internet).
-const QUIZ_PUBLIC = 'https://mgomez-designli.github.io/pharmofcourse-demo/';
-function quizJoinUrl(){
-  const local = location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
-  return new URL('play.html?r=' + quizRoom(), local ? QUIZ_PUBLIC : location.href).href;
-}
-// The same page without a big screen: the phone asks the questions itself. Used when this computer has no internet.
+// The quiz the phones open is hosted with the landing page, at /demo/ of the PharmOfCourse site (their repository
+// keeps its own copy of play.html, with the analytics). The videos and the big screen stay in this repository.
+// The codes always send phones to that address, wherever this page runs: the published site, a local preview
+// or the offline folder (the big screen still needs internet for a live quiz). Keep the final "/".
+const QUIZ_PUBLIC = 'https://www.pharmofcourse.com/demo/';
+// Live quiz: ?r=<room> links the phone to the big screen showing that room.
+function quizJoinUrl(){ return new URL('play.html?r=' + quizRoom(), QUIZ_PUBLIC).href; }
+// The same page without a big screen: the phone asks the questions itself.
 function quizSoloUrl(){ return new URL('play.html?solo=1', QUIZ_PUBLIC).href; }
 
 // Draws the code as one crisp SVG that fills `el`. Needs vendor/qrcode.js.

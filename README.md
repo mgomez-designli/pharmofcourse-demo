@@ -4,7 +4,8 @@ The "how the app works" video for the conference booth, in three looks. Each loo
 video in a loop, hands the phone to the presenter as a live demo on a click, and ends on a code for a short quiz
 the audience plays on their own phones.
 
-Published site (branch `gh-pages`): https://mgomez-designli.github.io/pharmofcourse-demo/
+Published site (branch `gh-pages`): https://mgomez-designli.github.io/pharmofcourse-demo/ (videos and big screen).
+The quiz on the phones: https://www.pharmofcourse.com/demo/ (see "Where the phone quiz lives").
 
 ## The three looks
 
@@ -48,24 +49,29 @@ the video-only pages. Restart `node serve.js` after editing it.
 - `node tools/build-dist.js` writes `dist/`: a self-contained copy (app screens included) that also opens
   straight from disk with no internet.
 - `node tools/build-third.js` and `node tools/build-client.js` (both after build-dist) write the offline
-  packages handed to the clients.
+  packages handed to the clients. `build-client.js` also copies the zips to Downloads; `--no-downloads` skips that.
 - Publishing: copy `dist/` over a checkout of `gh-pages` and push normally. That branch also holds a `review/`
   folder that is not in `dist/`, so never replace the branch with a force-push.
 
-## Moving it to the PharmOfCourse domain
+## Where the phone quiz lives
 
-The site is static: the contents of `dist/` (after `node tools/build-dist.js`) are all that has to be hosted.
-Before building for the new address, change two constants in `quiz-common.js`:
+The videos and the big screen (`quiz.html`) are published from this repository. The quiz the phones open is
+hosted with the landing page, at https://www.pharmofcourse.com/demo/ (repository `Pharm-of-Course/PharmOfCourse`,
+`apps/landing/public/demo`). That copy of `play.html` is the one people play: it adds the landing's analytics.
+The `play.html` here is the original it was taken from, used by the local preview and the tests.
 
-- `QUIZ_PUBLIC`: the address the code on the end card sends phones to. It is written out in full because the
-  demo is also presented from a folder on disk, which phones cannot reach. Set it to the new address of the
-  site, ending in `/` (today: the GitHub Pages address above).
-- `QUIZ_APP_URL`: where the "Learn more" button at the end of the game goes.
+- `QUIZ_PUBLIC` in `quiz-common.js` is that address, ending in `/`. Every code is built from it, wherever the
+  page runs: `play.html?solo=1` to play alone (the three looks), `play.html?r=<room>` for a live quiz.
+- A live quiz links the phones to the big screen through the public PeerJS service, with the room name
+  `pharmofcourse-quiz-<room>`. Both copies of `play.html` must keep that prefix and the same messages; when the
+  game changes here, the landing's copy has to be updated too.
+- `play.html` opened at the old GitHub Pages address sends the phone to the new one with the same parameters.
+  Only that page redirects; the videos stay where they are.
+- `QUIZ_APP_URL` is where "Learn more" goes in this repository's copy of the game.
 
-Then rebuild (`build-dist`, `build-third`, `build-client`), host `dist/`, and hand out the new offline zips:
-the code inside the zips already given to the clients keeps pointing at the old address, which must stay up
-until they have the new ones. The printed pieces carry their own code; check where it points before the old
-address is taken down.
+After changing `QUIZ_PUBLIC`, rebuild (`build-show`, `build-dist`, `build-third`, `build-client`), publish
+`dist/` and hand out the new offline zips: the code inside zips already given out keeps pointing at the address
+they were built with. The printed pieces carry their own code; check where it points.
 
 ## Tests and recordings
 
@@ -73,6 +79,8 @@ The scripts in `tools/` use `puppeteer-core` with the Chrome installed on the ma
 
 - `node tools/show-test.js`, `node tools/show3-test.js`: video and hand-over to the live demo.
 - `node tools/quiz-test.js`, `node tools/solo-test.js`: the quiz, live and play-alone.
+- `node tools/domain-test.js`: the big screen here with phones playing the copy on the PharmOfCourse site, the
+  play-alone game there, and the redirect from the old `play.html`. Run it before handing out new codes.
 - `node tools/file-test.js`, `node tools/file3-test.js`: `dist/` opened from disk without internet.
 - `node tools/phone-test.js`: phone emulation.
 - `node tools/record.js`, then `FFMPEG=<path to ffmpeg> node tools/encode.js`: MP4 of each look (written to
