@@ -1,13 +1,19 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>(function(){var v='mx4zuqb6';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+<script>(function(){var v='mx58v33z';fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(!j.v||j.v===v)return;try{if(sessionStorage.getItem('poc-build')===j.v)return;sessionStorage.setItem('poc-build',j.v)}catch(e){}
   var u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.href)}).catch(function(){})})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fafbf9">
 <title>Quiz — PharmOfCourse</title>
+<script>
+// The phone quiz moved to the PharmOfCourse site. A phone that still opens it at the old address (a code printed
+// or shown before the move) is sent to the new one with the same parameters: ?r=<room>, ?solo=1 and the rest.
+// Only this page moves; the videos stay here. Local previews and the offline folder keep playing this copy.
+if (/(^|\.)github\.io$/.test(location.hostname)) location.replace('https://www.pharmofcourse.com/demo/play.html' + location.search + location.hash);
+</script>
 <link rel="icon" href="app/assets/favicon.svg">
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
@@ -148,8 +154,8 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #285a
 </main>
 </div>
 
-<script src="vendor/peerjs.min.js?v=mx4zuqb6"></script>
-<script src="quiz-common.js?v=mx4zuqb6"></script>
+<script src="vendor/peerjs.min.js?v=mx58v33z"></script>
+<script src="quiz-common.js?v=mx58v33z"></script>
 <script>
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
